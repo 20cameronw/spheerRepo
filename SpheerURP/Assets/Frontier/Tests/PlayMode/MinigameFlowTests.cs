@@ -456,17 +456,29 @@ namespace Frontier.Tests
             var game = new PauseProbeMinigame();
             int callbacks = 0;
             MinigameResult result = default;
-            game.Run(root, UiKit.Cyan, 1f, 0.2f, r => { callbacks++; result = r; });
+            game.Run(root, UiKit.Cyan, 1f, 0.2f, r => { callbacks++; result = r; },
+                resultDetails: _ =>
+                {
+                    var details = UiKit.Div();
+                    details.Add(UiKit.Text("10 Wood", "fr-minigame-result-yield-label"));
+                    return details;
+                });
             yield return null;
 
             game.Complete(0.91f, 9, 10);
             yield return WaitForResult();
 
             Assert.AreEqual(0, callbacks, "Rewards must not be collected before the player acknowledges the result.");
-            Assert.AreEqual("GRADE S", root.Q<Label>(className: "fr-minigame-result-grade").text);
+            Assert.AreEqual("Grade S", root.Q<Label>(className: "fr-minigame-result-grade").text);
             Assert.AreEqual("Perfect hits  9 / 10", root.Q<Label>(className: "fr-minigame-result-detail").text);
+            var panel = root.Q("minigame-result");
+            var context = panel.Q("minigame-result-context");
+            Assert.IsNotNull(context);
+            Assert.Less(panel.IndexOf(context), panel.IndexOf(panel.Q<Label>(className: "fr-minigame-result-grade")),
+                "The earned haul should lead the result summary.");
             var collect = root.Q<Button>("minigame-collect-resources");
             Assert.IsNotNull(collect);
+            Assert.IsTrue(collect.ClassListContains("fr-btn-primary"));
             game.ContinueResult();
 
             Assert.AreEqual(1, callbacks);
@@ -512,15 +524,20 @@ namespace Frontier.Tests
             var offer = root.Q<Button>("minigame-double-yield");
             Assert.IsNotNull(offer, "The offer stays visible so the player learns why it is unavailable.");
             Assert.IsFalse(offer.enabledSelf);
+            var collect = root.Q<Button>("minigame-collect-resources");
+            Assert.IsTrue(collect.ClassListContains("fr-btn-primary"));
+            Assert.IsTrue(offer.ClassListContains("fr-minigame-optional-offer"));
+            Assert.Less(offer.parent.IndexOf(collect), offer.parent.IndexOf(offer),
+                "Normal collection is the first and strongest result action.");
             Assert.AreEqual(UiText.Get("reward.harvest-space"), root.Q<Label>("minigame-double-yield-status").text);
-            Assert.IsTrue(root.Q<Button>("minigame-collect-resources").enabledSelf);
+            Assert.IsTrue(collect.enabledSelf);
         }
 
         [UnityTest]
         public IEnumerator ResultScreen_MapsQualityToGradeThresholds()
         {
             var qualities = new[] { 0.9f, 0.75f, 0.55f, 0.54f };
-            var grades = new[] { "GRADE S", "GRADE A", "GRADE B", "GRADE C" };
+            var grades = new[] { "Grade S", "Grade A", "Grade B", "Grade C" };
 
             for (int i = 0; i < qualities.Length; i++)
             {

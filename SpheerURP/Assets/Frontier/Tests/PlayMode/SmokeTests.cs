@@ -2627,6 +2627,14 @@ namespace Frontier.Tests
             var haul = rt.Ui.DebugRoot.Q("first-harvest-haul");
             Assert.IsNotNull(haul);
             Assert.IsNotNull(rt.Ui.DebugRoot.Q("first-harvest-warehouse-costs"));
+            var resultPanel = rt.Ui.DebugRoot.Q("minigame-result");
+            var resultContext = rt.Ui.DebugRoot.Q("minigame-result-context");
+            var milestone = rt.Ui.DebugRoot.Q("minigame-result-milestone");
+            var grade = resultPanel.Q<Label>(className: "fr-minigame-result-grade");
+            var collect = rt.Ui.DebugRoot.Q<Button>("minigame-collect-resources");
+            Assert.Less(resultPanel.IndexOf(resultContext), resultPanel.IndexOf(grade));
+            Assert.Less(resultPanel.IndexOf(grade), resultPanel.IndexOf(milestone));
+            Assert.Less(resultPanel.IndexOf(milestone), resultPanel.IndexOf(collect));
             int before = rt.State.Count(wood);
             Assert.AreEqual(0, before);
             var watch = rt.Ui.DebugRoot.Q<Button>("minigame-double-yield");
@@ -2640,7 +2648,6 @@ namespace Frontier.Tests
             haul = rt.Ui.DebugRoot.Q("first-harvest-haul");
             Assert.IsTrue(haul.Query<Label>().ToList().Exists(label => label.text == UiText.Get("guide.haul.secured")));
             Assert.IsTrue(haul.Query<Label>().ToList().Exists(label => label.text == committed.ToString()));
-            var collect = rt.Ui.DebugRoot.Q<Button>("minigame-collect-resources");
             Assert.IsTrue(collect.enabledInHierarchy);
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = collect; collect.SendEvent(submit); }
             yield return null;
@@ -2753,7 +2760,13 @@ namespace Frontier.Tests
             rt.Ui.DebugActiveGather.DebugComplete(0.8f, 4, 5);
             deadline = Time.realtimeSinceStartup + 5f;
             while (rt.Ui.DebugRoot.Q("minigame-result") == null && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.IsNull(rt.Ui.DebugRoot.Q("minigame-result-context"));
+            context = rt.Ui.DebugRoot.Q("minigame-result-context");
+            Assert.IsNotNull(context, "Every harvest result should still explain the actual fitted cargo after the guide is skipped.");
+            Assert.IsNotNull(context.Q("harvest-result-yield"));
+            Assert.IsTrue(context.Query<Label>().ToList()
+                .Exists(label => label.text == UiText.Get("harvest.backpack-full")));
+            Assert.IsNull(rt.Ui.DebugRoot.Q("minigame-result-milestone"),
+                "Skipping the guide should remove only its Warehouse milestone.");
             Assert.IsNotNull(rt.Ui.DebugRoot.Q<Button>("minigame-collect-resources"));
         }
 
@@ -3288,6 +3301,72 @@ namespace Frontier.Tests
             Assert.IsTrue(rt.Ui.DebugRoot.Query<Label>().ToList()
                 .Exists(label => label.text == UiText.Get("map.search.not-found")));
             Assert.AreEqual(clampedCenter, rt.Ui.DebugMapCenterX, 0.001, "Failed searches cannot move the map.");
+            rt.Ui.DebugReset();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Map_OffersRecoveryActionsForFuelAndShipBlockersWithoutChangingPlayerSave()
+        {
+            new GameObject("MapRecoveryBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            for (int i = 0; i < 10; i++) yield return null;
+
+            var target = rt.State.universe.AuthoredPlanets.FirstOrDefault(planet => planet.Id != rt.State.planet.Id);
+            Assert.IsNotNull(target, "An alternate authored world is needed for the map preview.");
+            Assert.IsTrue(rt.State.TryCreateCloudSaveSnapshot(out var before, out string saveError), saveError);
+            string playerBefore = JsonUtility.ToJson(before.player);
+            string networkBefore = JsonUtility.ToJson(before.network);
+            string originalPlanet = rt.State.planet.Id;
+            long originalFuel = rt.State.FuelOnBoard.Energy;
+            int originalFuelItems = rt.State.backpack.Count(rt.Db.fuel.id);
+            int originalShards = rt.State.ShardBalance;
+
+            rt.Ui.DebugMap(target, 12);
+            var cargoNote = rt.Ui.DebugRoot.Q<Label>("map-departure-cargo-note");
+            Assert.IsNotNull(cargoNote);
+            Assert.AreEqual(UiText.Get("map.departure.cargo-note"), cargoNote.text);
+            if (rt.Ui.DebugMapSurveyed(target))
+            {
+                var destinationResources = rt.Ui.DebugRoot.Q("map-destination-resource-preview");
+                Assert.IsNotNull(destinationResources);
+                Assert.IsTrue(destinationResources.Query<Label>().ToList()
+                    .Exists(label => label.text == UiText.Get("map.destination.resources")));
+                Assert.IsTrue(destinationResources.Query<VisualElement>().ToList()
+                    .Exists(element => element.name.StartsWith("map-destination-resource-") &&
+                        element.name != "map-destination-resource-preview"),
+                    "A surveyed destination should preview its gatherable deposits.");
+            }
+            else
+                Assert.IsNotNull(rt.Ui.DebugRoot.Q<Label>("map-destination-resource-unknown"));
+            rt.Ui.DebugMapRouteBlocker(RouteReasons.NotEnoughFuel);
+            var fuelRecovery = rt.Ui.DebugRoot.Q<Button>("map-route-recovery-action");
+            Assert.IsNotNull(fuelRecovery);
+            Assert.IsTrue(fuelRecovery.Query<Label>().ToList()
+                .Exists(label => label.text == UiText.Get("map.action.find-fuel")));
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = fuelRecovery; fuelRecovery.SendEvent(submit); }
+            yield return null;
+            Assert.AreEqual(originalPlanet, rt.State.planet.Id);
+            Assert.AreEqual(originalFuel, rt.State.FuelOnBoard.Energy);
+            Assert.AreEqual(originalFuelItems, rt.State.backpack.Count(rt.Db.fuel.id));
+            Assert.AreEqual(originalShards, rt.State.ShardBalance);
+
+            rt.Ui.DebugMap(target, 12);
+            rt.Ui.DebugMapRouteBlocker(RouteReasons.Hazard | RouteReasons.NotEnoughFuel);
+            var shipRecovery = rt.Ui.DebugRoot.Q<Button>("map-route-recovery-action");
+            Assert.IsNotNull(shipRecovery);
+            Assert.IsTrue(shipRecovery.Query<Label>().ToList()
+                .Exists(label => label.text == UiText.Get("map.action.ship-systems")));
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = shipRecovery; shipRecovery.SendEvent(submit); }
+            yield return null;
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q("upgrade-hull_cold"));
+
+            Assert.IsTrue(rt.State.TryCreateCloudSaveSnapshot(out var after, out saveError), saveError);
+            Assert.AreEqual(playerBefore, JsonUtility.ToJson(after.player), "Map recovery actions must not change saved player state.");
+            Assert.AreEqual(networkBefore, JsonUtility.ToJson(after.network), "Map recovery actions must not change saved route links.");
             rt.Ui.DebugReset();
             yield return null;
         }

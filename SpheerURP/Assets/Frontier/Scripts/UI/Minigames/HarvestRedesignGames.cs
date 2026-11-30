@@ -119,12 +119,11 @@ namespace Frontier
             pause.style.fontSize = Dp(16);
             pause.style.paddingLeft = pause.style.paddingRight = Dp(6);
             pause.style.whiteSpace = WhiteSpace.NoWrap;
-            var instructions = overlay.Q<Label>(className: "fr-muted");
-            instructions.name = "harvest-instructions";
-            instructions.style.fontSize = Dp(13);
+            var instructions = overlay.Q<Label>("harvest-instructions");
+            instructions.style.fontSize = Dp(14);
             foreach (var label in overlay.Query<Label>(className: "fr-minigame-tool-name").ToList())
                 label.style.fontSize = Dp(13);
-            overlay.Q<Label>("minigame-tool-state").style.fontSize = Dp(13);
+            overlay.Q<Label>("minigame-tool-state").style.fontSize = Dp(15);
             readout.style.fontSize = Dp(14);
             feedback.style.fontSize = Dp(13);
             feedback.style.marginTop = feedback.style.marginBottom = 0;

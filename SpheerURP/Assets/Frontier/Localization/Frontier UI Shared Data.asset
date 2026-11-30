@@ -9839,6 +9839,34 @@ MonoBehaviour:
     m_Key: guide.warehouse.projected
     m_Metadata:
       m_Items: []
+  - m_Id: 16465444163641344
+    m_Key: map.action.find-fuel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16465444188807168
+    m_Key: map.action.ship-systems
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16471091177414656
+    m_Key: map.destination.resources
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16471091206774784
+    m_Key: map.departure.cargo-note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16473231929204736
+    m_Key: map.destination.more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16474120911937536
+    m_Key: map.view.sector.one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16474120941297664
+    m_Key: map.view.sector.many
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

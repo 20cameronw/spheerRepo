@@ -299,7 +299,7 @@ MonoBehaviour:
     text: After the run, choose Collect or watch an optional ad for double yield
       before collecting.
   - key: reward.before-collect
-    text: Your haul is ready, not yet collected. Choose below.
+    text: Collect to add this haul to your cargo.
   - key: reward.supply-help
     text: Need a little extra? An optional video can send a small resupply to your
       cargo.
@@ -1027,9 +1027,9 @@ MonoBehaviour:
   - key: harvest.paused.help
     text: The mini-game is paused. Resume when you are ready, or abandon this run.
   - key: harvest.complete
-    text: RUN COMPLETE
+    text: Harvest result
   - key: harvest.grade
-    text: GRADE {0}
+    text: Grade {0}
   - key: harvest.performance
     text: '{0} performance'
   - key: harvest.result.metric
@@ -1364,8 +1364,9 @@ MonoBehaviour:
   - key: tutorial.travel.title
     text: 8. Explore
   - key: tutorial.travel.body
-    text: Use Map to visit new planets. Check fuel, deposits and landing hazards
-      before leaving. Your bases stay on their worlds.
+    text: Ship cargo travels with you; warehouse stock stays on its world. The Map
+      shows destination deposits, route fuel and hull requirements. Upgrade your
+      ship only when a route lists a blocker.
   - key: tutorial.map.title
     text: Reading the map
   - key: tutorial.map.body
@@ -1513,8 +1514,8 @@ MonoBehaviour:
     text: Prepare for other worlds. Place a Lumber Camp to harvest wood for your
       base.
   - key: guide.gather.help
-    text: Open your Lumber Camp and harvest wood for a Warehouse. Better timing brings
-      back more cargo.
+    text: Take your first wood run and collect the haul. A Warehouse is next; check its
+      live cost before building. Better timing brings back more cargo.
   - key: guide.store.help
     text: Build a Warehouse to store resources here and make room for future hauls.
   - key: guide.build.cost
@@ -1524,13 +1525,13 @@ MonoBehaviour:
   - key: guide.action.warehouse
     text: FIND WAREHOUSE
   - key: guide.warehouse.materials
-    text: WAREHOUSE MATERIALS  (available / needed)
+    text: "Warehouse \xB7 stock / required"
   - key: guide.warehouse.projected
-    text: WAREHOUSE AFTER COLLECTION  (available / needed)
+    text: "Warehouse after collect \xB7 stock / required"
   - key: guide.haul.collect
-    text: HAUL TO COLLECT
+    text: Ready to collect
   - key: guide.haul.secured
-    text: HAUL SECURED
+    text: Haul secured
   - key: guide.haul.saved-help
     text: Your base haul is saved. Collect to return to the planet.
   - key: guide.craft.help
@@ -1539,7 +1540,8 @@ MonoBehaviour:
     text: Call a wave from an Alarm when your defenses are ready. Victories earn
       XP for better equipment.
   - key: guide.travel.help
-    text: Open the map, choose a reachable world, and spend fuel to land there.
+    text: Choose a reachable world. Check its deposits, route fuel and hull status
+      on the Map. Only ship cargo travels; warehouse stock stays here.
   - key: guide.skip
     text: Skip first-session objectives
   - key: guide.progress
@@ -2335,7 +2337,9 @@ MonoBehaviour:
     text: System
   - key: map.view.neighbors
     text: Neighboring systems
-  - key: map.view.sector
+  - key: map.view.sector.one
+    text: "Sector \xB7 {0} star"
+  - key: map.view.sector.many
     text: "Sector \xB7 {0} stars"
   - key: map.view.truncated
     text: "{0} \xB7 zoom in for more"
@@ -2357,6 +2361,12 @@ MonoBehaviour:
     text: TIER {0}
   - key: map.world.subtitle
     text: "{0} \xB7 {1} \xB7 {2}"
+  - key: map.destination.resources
+    text: DEPOSITS
+  - key: map.destination.more
+    text: +{0} MORE
+  - key: map.departure.cargo-note
+    text: Pack travels; warehouse stock stays local.
   - key: map.unpin
     text: UNPIN LOCATION
   - key: map.pin
@@ -2370,9 +2380,9 @@ MonoBehaviour:
   - key: map.calculating
     text: "Calculating\u2026"
   - key: map.price.autopilot
-    text: "{0:N0} / {1:N0} gal aboard \xB7 {2}s"
+    text: "Autopilot needs {0:N0} gal \xB7 aboard: {1:N0} gal \xB7 {2}s"
   - key: map.price.manual
-    text: "{0:N0} / {1:N0} gal aboard \xB7 {2}s estimate"
+    text: "Route needs {0:N0} gal \xB7 aboard: {1:N0} gal \xB7 {2}s estimate"
   - key: map.action.calculating
     text: "CALCULATING\u2026"
   - key: map.action.autopilot
@@ -2381,6 +2391,10 @@ MonoBehaviour:
     text: "PILOT \xB7 {0:N0} GAL"
   - key: map.action.unavailable
     text: ROUTE UNAVAILABLE
+  - key: map.action.find-fuel
+    text: FIND FUEL SOURCES
+  - key: map.action.ship-systems
+    text: OPEN SHIP SYSTEMS
   - key: map.travel.tooltip
     text: Travel to {0}
   - key: map.world.summary

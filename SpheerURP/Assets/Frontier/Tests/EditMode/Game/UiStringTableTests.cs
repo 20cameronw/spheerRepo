@@ -109,6 +109,15 @@ namespace Frontier.Tests
                 Assert.AreEqual(GameDatabase.Load().FindUpgrade(id).LocalizedDescription,
                     UiText.Get("content.upgrade." + id + ".description"), "English authored and localized upgrade copy must agree.");
             Assert.AreEqual("COLLECT RESOURCES", UiText.Get("harvest.collect"));
+            Assert.AreEqual("Harvest result", UiText.Get("harvest.complete"));
+            Assert.AreEqual("Grade A", UiText.Get("harvest.grade", "A"));
+            Assert.AreEqual("Collect to add this haul to your cargo.", UiText.Get("reward.before-collect"));
+            Assert.AreEqual("Ready to collect", UiText.Get("guide.haul.collect"));
+            Assert.AreEqual("Haul secured", UiText.Get("guide.haul.secured"));
+            Assert.AreEqual("Take your first wood run and collect the haul. A Warehouse is next; check its live cost before building. Better timing brings back more cargo.",
+                UiText.Get("guide.gather.help"));
+            Assert.AreEqual("Warehouse · stock / required", UiText.Get("guide.warehouse.materials"));
+            Assert.AreEqual("Warehouse after collect · stock / required", UiText.Get("guide.warehouse.projected"));
             Assert.AreEqual("Run abandoned. No resources collected.", UiText.Get("harvest.abandoned"));
             Assert.AreEqual("25 XP", UiText.Get("common.xp", 25));
             Assert.AreEqual("JOB NOTIFICATIONS: OFF", UiText.Get("notifications.off"));
@@ -143,6 +152,8 @@ namespace Frontier.Tests
             Assert.AreEqual("Version 1.0", UiText.Get("about.version", "1.0"));
             Assert.AreEqual("Arrived at Sylva", UiText.Get("travel.arrived", "Sylva"));
             Assert.AreEqual("Need 3,000 more gal · craft fuel", UiText.Get("route.fuel-short", 3000));
+            Assert.AreEqual("FIND FUEL SOURCES", UiText.Get("map.action.find-fuel"));
+            Assert.AreEqual("OPEN SHIP SYSTEMS", UiText.Get("map.action.ship-systems"));
             Assert.AreEqual("Sylva · 2/12 free slots · crews 1/2 busy",
                 UiText.Get("shop.summary", "Sylva", 2, 12, 1, 2));
             Assert.AreEqual("HULL 85   SHIELD 1/2", UiText.Get("hyperspace.status", 85, 1, 2));
@@ -181,8 +192,18 @@ namespace Frontier.Tests
             Assert.AreEqual("50 Nova Shards available", UiText.Get("hyperspace.revive.balance", 50));
             Assert.AreEqual("REVIVE  ·  10 SHARDS", UiText.Get("hyperspace.revive.shards", 10));
             Assert.AreEqual("CONFIRM REVIVE  ·  10 SHARDS", UiText.Get("hyperspace.revive.shards-confirm", 10));
-            Assert.AreEqual("4,000 / 20,000 gal aboard · 12s estimate", UiText.Get("map.price.manual", 4000, 20000, 12));
-            Assert.AreEqual("4,000 / 20,000 gal aboard · 12s", UiText.Get("map.price.autopilot", 4000, 20000, 12));
+            Assert.AreEqual("Route needs 4,000 gal · aboard: 20,000 gal · 12s estimate", UiText.Get("map.price.manual", 4000, 20000, 12));
+            Assert.AreEqual("Autopilot needs 4,000 gal · aboard: 20,000 gal · 12s", UiText.Get("map.price.autopilot", 4000, 20000, 12));
+            Assert.AreEqual("Sector · 1 star", UiText.Get("map.view.sector.one", 1));
+            Assert.AreEqual("Sector · 2 stars", UiText.Get("map.view.sector.many", 2));
+            Assert.AreEqual("DEPOSITS", UiText.Get("map.destination.resources"));
+            Assert.AreEqual("+2 MORE", UiText.Get("map.destination.more", 2));
+            Assert.AreEqual("Pack travels; warehouse stock stays local.",
+                UiText.Get("map.departure.cargo-note"));
+            Assert.AreEqual("Choose a reachable world. Check its deposits, route fuel and hull status on the Map. Only ship cargo travels; warehouse stock stays here.",
+                UiText.Get("guide.travel.help"));
+            Assert.AreEqual("Ship cargo travels with you; warehouse stock stays on its world. The Map shows destination deposits, route fuel and hull requirements. Upgrade your ship only when a route lists a blocker.",
+                UiText.Get("tutorial.travel.body"));
             Assert.AreEqual($"12 building slots · danger {1.5f:0.0} · BASE", UiText.Get("map.world.summary-base", 12, 1.5f));
             Assert.AreEqual($"Mine · richness x{1.25f:0.00} · yield 3", UiText.Get("map.deposit", "Mine", 1.25f, 3));
             Assert.AreEqual("Set Glacia as the next stop toward Nyx", UiText.Get("map.next-stop.tooltip", "Glacia", "Nyx"));

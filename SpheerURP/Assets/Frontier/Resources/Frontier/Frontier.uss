@@ -542,11 +542,20 @@
     margin-top: var(--fr-sp-12); padding: var(--fr-sp-8) var(--fr-sp-12);
     background-color: var(--fr-surface-1); border-radius: var(--fr-r-sm);
 }
-.fr-minigame-tool-name, .fr-minigame-tool-state {
-    min-width: 0; flex-basis: 50%; flex-shrink: 1; white-space: normal;
-    font-size: var(--fr-fs-caption);
+.fr-minigame-instruction {
+    width: 100%; margin-top: var(--fr-sp-8); padding: var(--fr-sp-8) var(--fr-sp-12);
+    border-radius: var(--fr-r-sm); background-color: var(--fr-surface-2);
+    color: var(--fr-text-hi); font-size: var(--fr-fs-body); white-space: normal; flex-shrink: 0;
 }
-.fr-minigame-tool-state { -unity-text-align: middle-right; padding-left: var(--fr-sp-12); }
+.fr-minigame-tool-feedback { flex-direction: column; align-items: flex-start; }
+.fr-minigame-tool-name, .fr-minigame-tool-state {
+    width: 100%; min-width: 0; flex-shrink: 1; white-space: normal;
+}
+.fr-minigame-tool-name { font-size: var(--fr-fs-caption); color: var(--fr-text-lo); }
+.fr-minigame-tool-state {
+    margin-top: var(--fr-sp-4); font-size: var(--fr-fs-body); font-weight: bold;
+    -unity-text-align: middle-left;
+}
 .fr-minigame-pause-button { width: 190px; flex-shrink: 0; margin: 0 0 0 var(--fr-sp-12); }
 .fr-minigame-pause-layer {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0;
@@ -571,20 +580,39 @@
 .fr-minigame-pause-actions { width: 100%; flex-direction: column; }
 .fr-minigame-result-panel {
     width: 100%; max-width: 780px; align-self: center; justify-content: center;
-    padding: var(--fr-sp-24); flex-direction: column; border-radius: var(--fr-r-lg);
+    padding: var(--fr-sp-16); flex-direction: column; border-radius: var(--fr-r-lg);
     border-width: 2px; border-color: var(--fr-outline-strong);
     background-color: var(--fr-surface-1);
 }
 .fr-minigame-result-title {
-    font-size: var(--fr-fs-title); letter-spacing: 2px; color: var(--fr-text-hi);
+    font-size: var(--fr-fs-label); letter-spacing: 1px; color: var(--fr-text-hi);
     -unity-font-definition: url("/Assets/Frontier/Art/Fonts/ChakraPetch-Bold-SDF.asset");
 }
 .fr-minigame-result-grade {
-    margin-top: var(--fr-sp-8); font-size: var(--fr-fs-display); letter-spacing: 2px;
+    margin-top: var(--fr-sp-12); font-size: var(--fr-fs-body); letter-spacing: 0;
+    color: var(--fr-text-hi);
     -unity-font-definition: url("/Assets/Frontier/Art/Fonts/ChakraPetch-Bold-SDF.asset");
 }
 .fr-minigame-result-quality { margin-top: var(--fr-sp-4); }
-.fr-minigame-result-detail { margin-top: var(--fr-sp-12); max-width: 100%; white-space: normal; }
+.fr-minigame-result-detail { margin-top: var(--fr-sp-4); max-width: 100%; white-space: normal; }
+.fr-minigame-result-context { width: 100%; margin-top: var(--fr-sp-8); }
+.fr-minigame-result-haul { width: 100%; }
+.fr-minigame-result-yield-label {
+    margin-right: var(--fr-sp-8); font-size: var(--fr-fs-label);
+    -unity-font-definition: url("/Assets/Frontier/Art/Fonts/ChakraPetch-SemiBold-SDF.asset");
+}
+.fr-minigame-result-yield-name { font-size: var(--fr-fs-body); color: var(--fr-text-hi); }
+.fr-minigame-result-yield { margin-left: 0; }
+.fr-minigame-result-milestone { width: 100%; margin-top: var(--fr-sp-8); }
+.fr-minigame-result-milestone-heading { margin-bottom: var(--fr-sp-4); }
+.fr-minigame-result-notice { margin-top: var(--fr-sp-8); font-size: var(--fr-fs-caption); }
+.fr-minigame-optional-offer {
+    min-height: var(--fr-touch); height: var(--fr-touch); padding-left: var(--fr-sp-16);
+    padding-right: var(--fr-sp-16); border-width: 1px; border-color: var(--fr-outline-strong);
+    background-color: var(--fr-surface-1); color: var(--fr-text-lo);
+    font-size: var(--fr-fs-body); letter-spacing: 0;
+}
+.fr-minigame-optional-offer .fr-btn-label { color: var(--fr-text-hi); }
 .fr-overlay {
     position: absolute; left: 0; top: 0; right: 0; bottom: 0;
     background-color: rgb(2, 3, 14);

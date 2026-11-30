@@ -134,8 +134,8 @@ missing, otherwise the lab popup's Tech tab. That popup includes working Tech, T
 branch filters and purchase refreshes stay inside the popup. No XP, cost or prerequisite gates are bypassed.
 The first expedition points from a Lumber Camp to a Warehouse as preparation for later exploration. Its Build card
 labels the real material cost and normal pad-placement action; shortages and the shard alternative remain available.
-The first harvest result previews only the cargo that fits and the Warehouse materials after collection, then updates
-from committed inventory if an optional ad is attempted. The Warehouse guide shows live local build materials and
+Harvest results lead with the cargo that fits. The first expedition adds a compact Warehouse cost preview after collection,
+then updates from committed inventory if an optional ad is attempted. The Warehouse guide shows live local build materials and
 opens its actual Build card. Skipping the guide also removes this first-harvest context.
 Locked/in-progress producers retain their real upgrade/research/job status; guidance never spends,
 teleports or starts a job. One explicitly tracked project provides live requirements and a resume action.

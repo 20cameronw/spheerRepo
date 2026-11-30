@@ -103,8 +103,10 @@ namespace Frontier
         Func<MinigameResult, string> doubleYieldQuote;
         Func<string> doubleYieldUnavailable;
         Func<MinigameResult, VisualElement> resultDetails;
+        Func<MinigameResult, VisualElement> resultMilestone;
         Func<string> resultNotice;
         VisualElement resultDetailsContainer;
+        VisualElement resultMilestoneContainer;
         Label resultNoticeLabel;
         string doubleYieldLabel;
         Button doubleYieldButton, collectButton;
@@ -136,7 +138,8 @@ namespace Frontier
             Func<MinigameResult, string> doubleYieldQuote = null,
             Func<string> doubleYieldUnavailable = null,
             Func<MinigameResult, VisualElement> resultDetails = null,
-            Func<string> resultNotice = null)
+            Func<string> resultNotice = null,
+            Func<MinigameResult, VisualElement> resultMilestone = null)
         {
             HarvestFeedback.Warmup();
             rawColor = accent;
@@ -146,6 +149,7 @@ namespace Frontier
             this.doubleYieldQuote = doubleYieldQuote;
             this.doubleYieldUnavailable = doubleYieldUnavailable;
             this.resultDetails = resultDetails;
+            this.resultMilestone = resultMilestone;
             this.resultNotice = resultNotice;
 
             overlay = UiKit.Div("fr-overlay");
@@ -159,7 +163,9 @@ namespace Frontier
             pause.AddToClassList("fr-minigame-pause-button");
             heading.Add(pause);
             overlay.Add(heading);
-            overlay.Add(UiKit.Text(Hint, "fr-muted"));
+            var instructions = UiKit.Text(Hint, "fr-minigame-instruction");
+            instructions.name = "harvest-instructions";
+            overlay.Add(instructions);
             var toolFeedback = UiKit.Div("fr-minigame-tool-feedback");
             toolFeedback.name = "minigame-tool-feedback";
             toolFeedback.Add(UiKit.Text(string.IsNullOrEmpty(toolName) ? DefaultToolName : toolName,
@@ -340,11 +346,6 @@ namespace Frontier
             var panel = UiKit.Div("fr-minigame-result-panel");
             panel.name = "minigame-result";
             panel.Add(UiKit.Text(UiText.Get("harvest.complete"), "fr-minigame-result-title", color));
-            panel.Add(UiKit.Text(UiText.Get("harvest.grade", Grade(result.quality)), "fr-minigame-result-grade", color));
-            panel.Add(UiKit.Text(UiText.Get("harvest.performance", Mathf.Clamp01(result.quality).ToString("P0")),
-                "fr-minigame-result-quality", UiKit.Muted));
-            panel.Add(UiKit.Text(UiText.Get("harvest.result.metric", ResultMetric, Mathf.Max(0, result.perfects), Mathf.Max(0, result.total)),
-                "fr-minigame-result-detail", UiKit.Muted));
             pendingResult = result;
             resultAwaitingConfirmation = true;
             if (resultDetails != null)
@@ -354,14 +355,31 @@ namespace Frontier
                 panel.Add(resultDetailsContainer);
                 RefreshResultDetails();
             }
+            panel.Add(UiKit.Text(UiText.Get("harvest.grade", Grade(result.quality)), "fr-minigame-result-grade", color));
+            panel.Add(UiKit.Text(UiText.Get("harvest.performance", Mathf.Clamp01(result.quality).ToString("P0")),
+                "fr-minigame-result-quality", UiKit.Muted));
+            panel.Add(UiKit.Text(UiText.Get("harvest.result.metric", ResultMetric, Mathf.Max(0, result.perfects), Mathf.Max(0, result.total)),
+                "fr-minigame-result-detail", UiKit.Muted));
+            if (resultMilestone != null)
+            {
+                resultMilestoneContainer = UiKit.Div();
+                resultMilestoneContainer.name = "minigame-result-milestone";
+                panel.Add(resultMilestoneContainer);
+                RefreshResultMilestone();
+            }
             resultNoticeLabel = UiKit.Text("", "fr-muted");
+            resultNoticeLabel.AddToClassList("fr-minigame-result-notice");
             panel.Add(resultNoticeLabel);
             RefreshResultNotice();
+            collectButton = PauseAction(UiText.Get("harvest.collect"), UiKit.Cyan, ContinueResult,
+                "minigame-collect-resources", true);
+            panel.Add(collectButton);
             if (doubleYieldOffer != null && result.quality > 0.05f)
             {
                 doubleYieldLabel = doubleYieldQuote != null ? doubleYieldQuote(result) : UiText.Get("harvest.ad.double-yield");
                 doubleYieldButton = PauseAction(doubleYieldLabel, UiKit.Magenta,
                     RequestDoubleYield, "minigame-double-yield", false);
+                doubleYieldButton.AddToClassList("fr-minigame-optional-offer");
                 panel.Add(doubleYieldButton);
                 doubleYieldStatus = UiKit.Text("", "fr-tiny");
                 doubleYieldStatus.name = "minigame-double-yield-status";
@@ -371,9 +389,6 @@ namespace Frontier
                 doubleYieldStatus.text = unavailable ?? "";
                 doubleYieldButton.SetEnabled(unavailable == null);
             }
-            collectButton = PauseAction(UiText.Get("harvest.collect"), UiKit.Cyan, ContinueResult,
-                "minigame-collect-resources", true);
-            panel.Add(collectButton);
             overlay.Add(panel);
         }
 
@@ -419,6 +434,7 @@ namespace Frontier
                 if (resultAwaitingConfirmation)
                 {
                     RefreshResultDetails();
+                    RefreshResultMilestone();
                     RefreshResultNotice();
                     if (collectButton != null) collectButton.SetEnabled(true);
                     if (!pendingResult.rewardedDoubleYield && doubleYieldButton != null)
@@ -436,6 +452,14 @@ namespace Frontier
             resultDetailsContainer.Clear();
             var details = resultDetails(pendingResult);
             if (details != null) resultDetailsContainer.Add(details);
+        }
+
+        void RefreshResultMilestone()
+        {
+            if (resultMilestoneContainer == null || resultMilestone == null) return;
+            resultMilestoneContainer.Clear();
+            var milestone = resultMilestone(pendingResult);
+            if (milestone != null) resultMilestoneContainer.Add(milestone);
         }
 
         void RefreshResultNotice()

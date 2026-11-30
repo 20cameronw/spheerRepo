@@ -104,7 +104,8 @@ namespace Frontier
             string readout = SystemMapView ? UiText.Get("map.view.system")
                 : NeighborMapView ? UiText.Get("map.view.neighbors")
                 : mapSnapshot.densityOnly ? UiText.Get("map.view.galaxy")
-                : UiText.Get("map.view.sector", mapSnapshot.systems.Length);
+                : UiText.Get(mapSnapshot.systems.Length == 1 ? "map.view.sector.one" : "map.view.sector.many",
+                    mapSnapshot.systems.Length);
             mapReadout.text = mapSnapshot.truncated ? UiText.Get("map.view.truncated", readout) : readout;
         }
 

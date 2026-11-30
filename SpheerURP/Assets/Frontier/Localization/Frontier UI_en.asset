@@ -167,11 +167,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1991335970
-    m_Localized: RUN COMPLETE
+    m_Localized: Harvest result
     m_Metadata:
       m_Items: []
   - m_Id: 1991335971
-    m_Localized: GRADE {0}
+    m_Localized: Grade {0}
     m_Metadata:
       m_Items: []
   - m_Id: 1991335972
@@ -392,8 +392,9 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1991336025
-    m_Localized: Use Map to visit new planets. Check fuel, deposits and landing hazards
-      before leaving. Your bases stay on their worlds.
+    m_Localized: Ship cargo travels with you; warehouse stock stays on its world.
+      The Map shows destination deposits, route fuel and hull requirements. Upgrade
+      your ship only when a route lists a blocker.
     m_Metadata:
       m_Items: []
   - m_Id: 1991336026
@@ -617,8 +618,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1991336078
-    m_Localized: Open your Lumber Camp and harvest wood for a Warehouse. Better timing
-      brings back more cargo.
+    m_Localized: Take your first wood run and collect the haul. A Warehouse is next;
+      check its live cost before building. Better timing brings back more cargo.
     m_Metadata:
       m_Items: []
   - m_Id: 1991336079
@@ -636,7 +637,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1991336082
-    m_Localized: Open the map, choose a reachable world, and spend fuel to land there.
+    m_Localized: Choose a reachable world. Check its deposits, route fuel and hull
+      status on the Map. Only ship cargo travels; warehouse stock stays here.
     m_Metadata:
       m_Items: []
   - m_Id: 1991336083
@@ -2017,11 +2019,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1991336417
-    m_Localized: "{0:N0} / {1:N0} gal aboard \xB7 {2}s"
+    m_Localized: "Autopilot needs {0:N0} gal \xB7 aboard: {1:N0} gal \xB7 {2}s"
     m_Metadata:
       m_Items: []
   - m_Id: 1991336418
-    m_Localized: "{0:N0} / {1:N0} gal aboard \xB7 {2}s estimate"
+    m_Localized: "Route needs {0:N0} gal \xB7 aboard: {1:N0} gal \xB7 {2}s estimate"
     m_Metadata:
       m_Items: []
   - m_Id: 1991336419
@@ -9607,7 +9609,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6140886852395031
-    m_Localized: Your haul is ready, not yet collected. Choose below.
+    m_Localized: Collect to add this haul to your cargo.
     m_Metadata:
       m_Items: []
   - m_Id: 6140886852395032
@@ -10196,15 +10198,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 16455342526390274
-    m_Localized: WAREHOUSE MATERIALS  (available / needed)
+    m_Localized: "Warehouse \xB7 stock / required"
     m_Metadata:
       m_Items: []
   - m_Id: 16455342526390275
-    m_Localized: HAUL TO COLLECT
+    m_Localized: Ready to collect
     m_Metadata:
       m_Items: []
   - m_Id: 16455342526390276
-    m_Localized: HAUL SECURED
+    m_Localized: Haul secured
     m_Metadata:
       m_Items: []
   - m_Id: 16455342526390277
@@ -10212,7 +10214,35 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 16456918448037888
-    m_Localized: WAREHOUSE AFTER COLLECTION  (available / needed)
+    m_Localized: "Warehouse after collect \xB7 stock / required"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16465444163641344
+    m_Localized: FIND FUEL SOURCES
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16465444188807168
+    m_Localized: OPEN SHIP SYSTEMS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16471091177414656
+    m_Localized: DEPOSITS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16471091206774784
+    m_Localized: Pack travels; warehouse stock stays local.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16473231929204736
+    m_Localized: +{0} MORE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16474120911937536
+    m_Localized: "Sector \xB7 {0} star"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16474120941297664
+    m_Localized: "Sector \xB7 {0} stars"
     m_Metadata:
       m_Items: []
   references:

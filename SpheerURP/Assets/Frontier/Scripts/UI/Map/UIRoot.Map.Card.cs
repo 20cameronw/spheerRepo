@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Frontier.Universe;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -33,6 +34,43 @@ namespace Frontier
             var subtitle = UiKit.Text(UiText.Get("map.world.subtitle", planet.Star.Name, planet.BiomeName, planet.SizeName), "fr-tiny", UiKit.Muted);
             subtitle.style.whiteSpace = WhiteSpace.Normal;
             identity.Add(subtitle);
+            if (!here)
+            {
+                var destinationResources = UiKit.Div("fr-row-wrap");
+                destinationResources.name = "map-destination-resource-preview";
+                destinationResources.style.marginTop = UiKit.Space.S4;
+                if (surveyed)
+                {
+                    destinationResources.Add(UiKit.Text(UiText.Get("map.destination.resources"), "fr-tiny", UiKit.Cyan));
+                    var seenResources = new HashSet<string>();
+                    var resources = new List<ResourceSO>();
+                    foreach (var deposit in planet.Descriptor.Deposits)
+                    {
+                        var resource = gs.db.FindResource(deposit.ResourceId);
+                        if (resource == null || !seenResources.Add(resource.id)) continue;
+                        resources.Add(resource);
+                    }
+                    if (resources.Count > 0)
+                    {
+                        var chip = ResourceIconChip(resources[0], resources[0].LocalizedName);
+                        chip.name = "map-destination-resource-" + resources[0].id;
+                        destinationResources.Add(chip);
+                        if (resources.Count > 1)
+                        {
+                            var more = UiKit.Text(UiText.Get("map.destination.more", resources.Count - 1), "fr-tiny", UiKit.Muted);
+                            more.name = "map-destination-resource-more";
+                            destinationResources.Add(more);
+                        }
+                    }
+                    if (destinationResources.childCount > 1) identity.Add(destinationResources);
+                }
+                else
+                {
+                    var unknown = UiKit.Text(UiText.Get("map.unsurveyed"), "fr-tiny", UiKit.Muted);
+                    unknown.name = "map-destination-resource-unknown";
+                    identity.Add(unknown);
+                }
+            }
             header.Add(identity);
             var actions = UiKit.Div("fr-map-card-actions");
             actions.Add(UiKit.Text(here ? UiText.Get("map.here") : UiText.Get("map.tier", planet.Tier), "fr-tiny", UiKit.Cyan));
@@ -62,6 +100,35 @@ namespace Frontier
                 status.style.flexShrink = 1;
                 row.Add(status);
                 scroll.Add(row);
+                string recoveryKey = null;
+                string recoveryIcon = null;
+                Color recoveryAccent = UiKit.Amber;
+                System.Action recoveryAction = null;
+                if (mapPreview != null && !mapPreview.reachable)
+                {
+                    if (mapPreview.Has(RouteReasons.NoJumpDrive) ||
+                        mapPreview.Has(RouteReasons.OutOfRange) ||
+                        mapPreview.Has(RouteReasons.Hazard))
+                    {
+                        recoveryKey = "map.action.ship-systems";
+                        recoveryIcon = "ship";
+                        recoveryAccent = UiKit.Cyan;
+                        recoveryAction = () => OpenShip(ShipPage.Systems);
+                    }
+                    else if (mapPreview.Has(RouteReasons.NotEnoughFuel))
+                    {
+                        recoveryKey = "map.action.find-fuel";
+                        recoveryIcon = "fuel";
+                        recoveryAction = () => OpenResourceSource(gs.db.fuel);
+                    }
+                }
+                if (recoveryAction != null)
+                {
+                    var recovery = IconBtn(UiText.Get(recoveryKey), recoveryIcon, recoveryAccent, recoveryAction);
+                    recovery.name = "map-route-recovery-action";
+                    recovery.style.flexShrink = 0;
+                    scroll.Add(recovery);
+                }
                 if (!string.IsNullOrEmpty(mapNextStopPlanetId))
                 {
                     var nextStop = gs.universe.Get(mapNextStopPlanetId);
@@ -91,6 +158,10 @@ namespace Frontier
                     priceLabel.style.whiteSpace = WhiteSpace.Normal;
                     scroll.Add(priceLabel);
                 }
+                var cargoNote = UiKit.Text(UiText.Get("map.departure.cargo-note"), "fr-tiny", UiKit.Muted);
+                cargoNote.name = "map-departure-cargo-note";
+                cargoNote.style.whiteSpace = WhiteSpace.Normal;
+                scroll.Add(cargoNote);
                 string action = mapPreview == null ? UiText.Get("map.action.calculating")
                     : can && mapPreview.instant ? UiText.Get(gs.HasPlanetLink(gs.planet, planet) ? "network.travel" : "network.lightspeed")
                     : can ? UiText.Get(mapAutopilot ? "map.action.autopilot" : "map.action.pilot", (long)mapPreview.totalFuel * GameState.GallonsPerEnergy)

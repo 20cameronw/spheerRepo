@@ -56,6 +56,16 @@ namespace Frontier.Tests
 
         static void AssertLayout(VisualElement gameHost, float scale, float density)
         {
+            var instructions = gameHost.Q<Label>("harvest-instructions");
+            var toolName = gameHost.Q<Label>(className: "fr-minigame-tool-name");
+            var toolState = gameHost.Q<Label>("minigame-tool-state");
+            Assert.IsNotNull(instructions);
+            Assert.IsNotEmpty(instructions.text);
+            Assert.IsNotNull(toolName);
+            Assert.IsNotNull(toolState);
+            Assert.IsNotEmpty(toolState.text);
+            Assert.Greater(toolState.resolvedStyle.fontSize, toolName.resolvedStyle.fontSize,
+                "The live instruction/status should outrank secondary tool details.");
             var arena = gameHost.Q(className: "fr-arena");
             var board = gameHost.Q("harvest-board");
             if (board != null)

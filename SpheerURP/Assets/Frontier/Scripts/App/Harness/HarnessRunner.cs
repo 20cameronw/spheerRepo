@@ -839,7 +839,12 @@ namespace Frontier
             yield return new Shot("map-network-locked", ShowMapFooter, 0.8f);
             yield return new Shot("orbital-chart-selected", () => ui.DebugMap(gs.universe.Get("glacia")), 0.8f);
             yield return new Shot("orbital-chart-sector", () => ui.DebugMap(null, 2f), 0.8f);
-            yield return new Shot("map-selected", () => ui.DebugMap(gs.universe.Get("nyx"), 1f), 0.8f);
+            yield return new Shot("map-selected", () =>
+            {
+                var destination = gs.universe.Get("nyx");
+                gs.RecordMapDiscoveries(new[] { destination.Star });
+                ui.DebugMap(destination, 1f);
+            }, 0.8f);
             yield return new Shot("map-autopilot", () => { ui.DebugMap(gs.universe.Get("cinder"), 1f); ui.DebugMapAutopilot(); }, 0.8f);
             yield return new Shot("map-zoom-out", () => ui.DebugMap(gs.universe.Get("glacia"), 0.08f), 0.8f);
             yield return new Shot("map-zoom-in", () => ui.DebugMap(gs.universe.Get("ferrum"), 12f), 0.8f);
@@ -1188,7 +1193,17 @@ namespace Frontier
             }
 
             yield return new Shot("game-chop", () => { ui.DebugGather(MinigameKind.Chop); ui.DebugHarvestPreview(MinigameKind.Chop); }, 1.8f);
+            yield return new Shot("harvest-result-chop", () =>
+            {
+                ResetView();
+                if (!ui.DebugGatherResult(MinigameKind.Chop)) throw new InvalidOperationException("Could not prepare chopping result.");
+            }, 1.2f);
             yield return new Shot("game-mine", () => { ui.DebugGather(MinigameKind.Mine); ui.DebugHarvestPreview(MinigameKind.Mine); }, 1.8f);
+            yield return new Shot("harvest-result-mine", () =>
+            {
+                ResetView();
+                if (!ui.DebugGatherResult(MinigameKind.Mine)) throw new InvalidOperationException("Could not prepare mining result.");
+            }, 1.2f);
             yield return new Shot("game-travel", () => ui.DebugTravelGame(), 2.5f);
             yield return new Shot("hyperspace-intro", () => HyperspaceShot(0, 0));
             yield return new Shot("hyperspace-combat", () => HyperspaceShot(3, 900));
@@ -1201,6 +1216,11 @@ namespace Frontier
                 session.DebugAdvance(Mathf.CeilToInt((session.Run.Route.bossStart + 5) * 60), true, true);
             });
             yield return new Shot("game-drill", () => DrillShot(false), 1.8f);
+            yield return new Shot("harvest-result-drill", () =>
+            {
+                ResetView();
+                if (!ui.DebugGatherResult(MinigameKind.Drill)) throw new InvalidOperationException("Could not prepare drilling result.");
+            }, 1.2f);
             yield return new Shot("harvest-boost", () => { DrillShot(false); ui.DebugDrillPreview(false); }, 1.8f);
             yield return new Shot("harvest-overheat", () => { DrillShot(false); ui.DebugDrillPreview(true); }, 1.8f);
             yield return new Shot("minigame-drill-result", () => DrillShot(true), 1.2f);
@@ -1315,6 +1335,11 @@ namespace Frontier
                 if (!ui.DebugGather(MinigameKind.Siphon)) throw new InvalidOperationException("world has no siphon gather spot");
                 ui.DebugHarvestPreview(MinigameKind.Siphon);
             }, 1.8f);
+            yield return new Shot("harvest-result-siphon", () =>
+            {
+                ResetView();
+                if (!ui.DebugGatherResult(MinigameKind.Siphon)) throw new InvalidOperationException("Could not prepare siphon result.");
+            }, 1.2f);
             yield return new Shot("game-excavate", () =>
             {
                 var world = gs.universe.FindGenerated(d =>
@@ -1328,6 +1353,11 @@ namespace Frontier
                 if (!ui.DebugGather(MinigameKind.Excavate)) throw new InvalidOperationException("world has no excavation gather spot");
                 ui.DebugHarvestPreview(MinigameKind.Excavate);
             }, 1.8f);
+            yield return new Shot("harvest-result-excavate", () =>
+            {
+                ResetView();
+                if (!ui.DebugGatherResult(MinigameKind.Excavate)) throw new InvalidOperationException("Could not prepare excavation result.");
+            }, 1.2f);
             yield return new Shot("game-salvage", () =>
             {
                 var world = gs.universe.FindGenerated(d =>
@@ -1341,6 +1371,11 @@ namespace Frontier
                 if (!ui.DebugGather(MinigameKind.Salvage)) throw new InvalidOperationException("world has no salvage gather spot");
                 ui.DebugHarvestPreview(MinigameKind.Salvage);
             }, 1.8f);
+            yield return new Shot("harvest-result-salvage", () =>
+            {
+                ResetView();
+                if (!ui.DebugGatherResult(MinigameKind.Salvage)) throw new InvalidOperationException("Could not prepare salvage result.");
+            }, 1.2f);
             yield return new Shot("obstacle-fungal-surface", () =>
             {
                 var world = gs.universe.FindGenerated(d =>

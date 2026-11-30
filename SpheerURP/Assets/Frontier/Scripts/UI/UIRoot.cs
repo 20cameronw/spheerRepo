@@ -564,35 +564,52 @@ namespace Frontier
                 int free = gs.FreeSpace(spot.resource);
                 return expected > 0 && (long)free >= (long)expected * 2;
             }, r => UiText.Get("reward.harvest", HarvestAmount(spot, bonus, r), spot.resource.LocalizedName),
-                () => GameplayAdUnavailable("double-yield"), firstExpeditionHarvest ? (Func<MinigameResult, VisualElement>)(r =>
+                () => GameplayAdUnavailable("double-yield"), r =>
                 {
-                    if (!gs.FirstSessionGuideAvailable) return null;
                     int amount = HarvestAmount(spot, bonus, r);
                     int accepted = baseCommitted ? amount * (r.rewardedDoubleYield ? 2 : 1) :
                         Mathf.Min(amount, gs.FreeSpace(spot.resource));
-                    var details = UiKit.Div();
-                    var haul = UiKit.Div("fr-row-wrap");
+                    var details = UiKit.Div("fr-minigame-result-context");
+                    var haul = UiKit.Div("fr-row-wrap fr-minigame-result-haul");
                     haul.name = "first-harvest-haul";
-                    haul.Add(UiKit.Text(UiText.Get(baseCommitted ? "guide.haul.secured" : "guide.haul.collect"), "fr-small", UiKit.Cyan));
-                    haul.Add(UiKit.ItemChip(spot.resource, accepted));
-                    haul.Add(UiKit.Text(spot.resource.LocalizedName, "fr-small"));
+                    haul.Add(UiKit.Text(UiText.Get(baseCommitted ? "guide.haul.secured" : "guide.haul.collect"),
+                        "fr-minigame-result-yield-label", UiKit.Cyan));
+                    var yield = UiKit.ItemChip(spot.resource, accepted);
+                    yield.name = "harvest-result-yield";
+                    yield.AddToClassList("fr-minigame-result-yield");
+                    haul.Add(yield);
+                    haul.Add(UiKit.Text(spot.resource.LocalizedName, "fr-minigame-result-yield-name"));
                     details.Add(haul);
-                    if (accepted == 0)
-                        details.Add(UiKit.Text(UiText.Get(amount > 0 ? "harvest.backpack-full" : "harvest.missed"), "fr-small", UiKit.Amber));
-                    var warehouse = gs.db.StructureOfKind(StructureKind.Warehouse);
-                    if (warehouse != null && gs.StructureOfKind(gs.universe.Home, StructureKind.Warehouse) == null)
-                    {
-                        details.Add(UiKit.Text(UiText.Get(baseCommitted ? "guide.warehouse.materials" :
-                            "guide.warehouse.projected"), "fr-small", UiKit.Cyan));
-                        var costs = UiKit.CostRow(warehouse.buildCost, gs, true, null, resource =>
-                            (int)Math.Min(int.MaxValue, (long)gs.PlanetCount(resource) +
-                                (!baseCommitted && resource == spot.resource ? accepted : 0)));
-                        costs.name = "first-harvest-warehouse-costs";
-                        details.Add(costs);
-                    }
+                    if (amount <= 0)
+                        details.Add(UiKit.Text(UiText.Get("harvest.missed"), "fr-small", UiKit.Amber));
+                    else if (accepted < amount)
+                        details.Add(UiKit.Text(UiText.Get(accepted == 0 ? "harvest.backpack-full" : "harvest.overflow",
+                            amount - accepted), "fr-small", UiKit.Amber));
                     return details;
-                }) : null, firstExpeditionHarvest ? (Func<string>)(() => UiText.Get(baseCommitted
-                    ? "guide.haul.saved-help" : "reward.before-collect")) : null);
+                }, firstExpeditionHarvest ? (Func<string>)(() => UiText.Get(baseCommitted
+                    ? "guide.haul.saved-help" : "reward.before-collect")) : null,
+                firstExpeditionHarvest ? (Func<MinigameResult, VisualElement>)(r =>
+                {
+                    if (!gs.FirstSessionGuideAvailable) return null;
+                    var warehouse = gs.db.StructureOfKind(StructureKind.Warehouse);
+                    if (warehouse == null || gs.StructureOfKind(gs.universe.Home, StructureKind.Warehouse) != null)
+                        return null;
+                    int amount = HarvestAmount(spot, bonus, r);
+                    int accepted = baseCommitted ? amount * (r.rewardedDoubleYield ? 2 : 1) :
+                        Mathf.Min(amount, gs.FreeSpace(spot.resource));
+                    var milestone = UiKit.Div("fr-minigame-result-milestone");
+                    var heading = UiKit.Text(UiText.Get(baseCommitted ? "guide.warehouse.materials" :
+                        "guide.warehouse.projected"), "fr-tiny", UiKit.Cyan);
+                    heading.name = "first-harvest-warehouse-heading";
+                    heading.AddToClassList("fr-minigame-result-milestone-heading");
+                    milestone.Add(heading);
+                    var costs = UiKit.CostRow(warehouse.buildCost, gs, true, null, resource =>
+                        (int)Math.Min(int.MaxValue, (long)gs.PlanetCount(resource) +
+                            (!baseCommitted && resource == spot.resource ? accepted : 0)));
+                    costs.name = "first-harvest-warehouse-costs";
+                    milestone.Add(costs);
+                    return milestone;
+                }) : null);
         }
 
         int HarvestAmount(GatherSpot spot, float bonus, MinigameResult result)

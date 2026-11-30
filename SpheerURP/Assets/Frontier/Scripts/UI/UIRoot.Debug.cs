@@ -143,6 +143,13 @@ namespace Frontier
             mapWorld.MarkDirtyRepaint();
         }
 
+        public void DebugMapRouteBlocker(RouteReasons reasons)
+        {
+            InvalidateMapPreview();
+            mapPreview = RoutePlan.Blocked(reasons);
+            BuildMapCard();
+        }
+
         public RoutePlan DebugMapPreview { get { return mapPreview; } }
         public int DebugMapSystemCount { get { return mapSnapshot == null ? 0 : mapSnapshot.systems.Length; } }
         public double DebugMapCenterX { get { return viewport.CenterX; } }
