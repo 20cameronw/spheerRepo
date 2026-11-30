@@ -14,6 +14,216 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   locale: en
   entries:
+  - key: shards.store.title
+    text: Shard packs
+  - key: shards.store.help
+    text: Optional consumable packs. The store handles payment; shards are delivered
+      only after verification. Spent packs cannot be restored by the store.
+  - key: shards.store.setup
+    text: Payments are not enabled in this build. Store products and secure purchase
+      recovery must be configured first.
+  - key: shards.store.connect-help
+    text: Connect to your device store to see local prices and recover any unfinished
+      payments.
+  - key: shards.store.connect
+    text: Connect / recover pending purchases
+  - key: shards.store.busy
+    text: Waiting for the store...
+  - key: shards.store.amount
+    text: '{0} shards'
+  - key: shards.store.buy
+    text: Buy - {0}
+  - key: shards.store.unavailable
+    text: Store unavailable
+  - key: shards.store.ready
+    text: Store connected. Pending purchases checked. Prices below come from your
+      store.
+  - key: shards.store.delivered
+    text: Payment verified. Shards saved to your wallet.
+  - key: harvest.redesign.ready
+    text: Read the field, then start. The clock waits for you.
+  - key: harvest.redesign.start
+    text: START RUN
+  - key: harvest.redesign.retry
+    text: RETRY
+  - key: harvest.redesign.retried
+    text: Field reset. Same layout, fresh attempt. No progress was spent.
+  - key: harvest.redesign.lumber.title
+    text: DIRECTIONAL CUTS
+  - key: harvest.redesign.lumber.hint
+    text: Follow the grain. Swipe in the shown direction; straight cuts earn more.
+      Use arrow buttons or arrow keys.
+  - key: harvest.redesign.lumber.metric
+    text: clean cuts
+  - key: harvest.redesign.lumber.direction.left
+    text: LEFT
+  - key: harvest.redesign.lumber.direction.up
+    text: UP
+  - key: harvest.redesign.lumber.direction.right
+    text: RIGHT
+  - key: harvest.redesign.lumber.direction.down
+    text: DOWN
+  - key: harvest.redesign.lumber.status
+    text: "{0}/{1} cuts \xB7 {2} swings left \xB7 {3}s"
+  - key: harvest.redesign.lumber.clean
+    text: Clean cut! Follow the next grain.
+  - key: harvest.redesign.lumber.cut
+    text: Cut through. Keep your next swipe straight.
+  - key: harvest.redesign.lumber.wrong
+    text: Against the grain. Follow the shown direction.
+  - key: harvest.redesign.mining.title
+    text: CONNECTED ORE
+  - key: harvest.redesign.mining.hint
+    text: Tap to aim, then BREAK. Matching ore touching edge-to-edge breaks together.
+      Avoid red faults. Arrows aim; Space breaks.
+  - key: harvest.redesign.mining.metric
+    text: connected breaks
+  - key: harvest.redesign.mining.break
+    text: BREAK
+  - key: harvest.redesign.mining.ore
+    text: ORE
+  - key: harvest.redesign.mining.gem
+    text: GEM
+  - key: harvest.redesign.mining.stone
+    text: STONE
+  - key: harvest.redesign.mining.fault
+    text: FAULT
+  - key: harvest.redesign.mining.aim
+    text: "Aimed cluster: {0} \xB7 hardness {1}"
+  - key: harvest.redesign.mining.status
+    text: "{0} ore freed \xB7 {1} strikes left \xB7 {2}s"
+  - key: harvest.redesign.mining.chain
+    text: '{0} connected ore freed!'
+  - key: harvest.redesign.mining.crack
+    text: Fracture deepened. Strike again or choose a softer cluster.
+  - key: harvest.redesign.mining.waste
+    text: No ore here. Faults cost two extra strikes.
+  - key: harvest.redesign.drill.title
+    text: DEEP DRILLING
+  - key: harvest.redesign.drill.hint
+    text: Steer toward gold layers and around red rock. Hold THRUST to descend; release
+      to cool. BOOST is faster but hotter. Arrows steer, Space thrusts, Shift boosts.
+  - key: harvest.redesign.drill.metric
+    text: rich layers
+  - key: harvest.redesign.drill.left
+    text: LEFT
+  - key: harvest.redesign.drill.right
+    text: RIGHT
+  - key: harvest.redesign.drill.thrust
+    text: THRUST
+  - key: harvest.redesign.drill.boost
+    text: BOOST
+  - key: harvest.redesign.drill.layer
+    text: SOFT
+  - key: harvest.redesign.drill.rich
+    text: GOLD
+  - key: harvest.redesign.drill.rock
+    text: ROCK
+  - key: harvest.redesign.drill.position
+    text: "Drill lane {0} \xB7 layer {1}%"
+  - key: harvest.redesign.drill.status
+    text: "Depth {0}/{1} \xB7 heat {2}% \xB7 {3}s"
+  - key: harvest.redesign.drill.hot
+    text: Overheated. Release thrust until heat falls to 30%.
+  - key: harvest.redesign.drill.cooled
+    text: Cooled. Thrust is ready again.
+  - key: harvest.redesign.drill.collision
+    text: Rock collision. Steer around the next red layer.
+  - key: harvest.redesign.drill.rich-hit
+    text: Gold layer recovered!
+  - key: harvest.redesign.drill.through
+    text: Layer cleared. Read the next route.
+  - key: harvest.redesign.siphon.title
+    text: CONNECT & BALANCE
+  - key: harvest.redesign.siphon.hint
+    text: Tap pipes to rotate a sealed route from left inlet to right outlet. Then
+      adjust the valve to match pressure to demand. Arrows select, Space rotates,
+      minus/equals adjust flow.
+  - key: harvest.redesign.siphon.metric
+    text: balanced seconds
+  - key: harvest.redesign.siphon.route
+    text: "INLET left middle \xB7 OUTLET right middle"
+  - key: harvest.redesign.siphon.blocked
+    text: BLOCKED
+  - key: harvest.redesign.siphon.close
+    text: "VALVE \u2212"
+  - key: harvest.redesign.siphon.open
+    text: VALVE +
+  - key: harvest.redesign.siphon.connected
+    text: Route sealed! Match pressure to demand to collect flow.
+  - key: harvest.redesign.siphon.leaks
+    text: "Route unfinished \xB7 {0} open connections"
+  - key: harvest.redesign.siphon.status
+    text: "{0}/6 flow \xB7 valve {1}% \xB7 demand {2}% \xB7 pressure {3}%"
+  - key: harvest.redesign.excavation.title
+    text: BURIED FINDS
+  - key: harvest.redesign.excavation.hint
+    text: Select soil. SCAN gives distance to a find. DIG removes two layers; BRUSH
+      removes one safely. Digging a last layer damages finds. Arrows select; 1 scans,
+      2 digs, 3 brushes.
+  - key: harvest.redesign.excavation.metric
+    text: intact finds
+  - key: harvest.redesign.excavation.scan
+    text: SCAN
+  - key: harvest.redesign.excavation.dig
+    text: DIG
+  - key: harvest.redesign.excavation.brush
+    text: BRUSH
+  - key: harvest.redesign.excavation.find
+    text: FIND
+  - key: harvest.redesign.excavation.empty
+    text: EMPTY
+  - key: harvest.redesign.excavation.soil
+    text: 'Selected soil: {0} layers'
+  - key: harvest.redesign.excavation.status
+    text: "{0}/{1} intact finds \xB7 {2} actions \xB7 {3} scans left"
+  - key: harvest.redesign.excavation.signal
+    text: 'Nearest buried find: {0} tile steps away.'
+  - key: harvest.redesign.excavation.no-scans
+    text: No scans left. Read the exposed soil and brush carefully.
+  - key: harvest.redesign.excavation.damaged
+    text: Find damaged! Brush the final layer next time.
+  - key: harvest.redesign.excavation.found
+    text: Intact find uncovered!
+  - key: harvest.redesign.excavation.cleared
+    text: Soil removed. Check the remaining layer count.
+  - key: harvest.redesign.salvage.title
+    text: SORT THE SALVAGE
+  - key: harvest.redesign.salvage.hint
+    text: Sort each incoming part before its bar empties. Metal left, circuits right;
+      reject scrap and hazards. Tap bins, swipe, or use 1/2/3. Correct streaks earn
+      cleaner salvage.
+  - key: harvest.redesign.salvage.metric
+    text: best sorting streak
+  - key: harvest.redesign.salvage.metal
+    text: "1 \xB7 METAL"
+  - key: harvest.redesign.salvage.circuit
+    text: "2 \xB7 CIRCUITS"
+  - key: harvest.redesign.salvage.reject
+    text: "3 \xB7 REJECT"
+  - key: harvest.redesign.salvage.part.metal
+    text: METAL PART
+  - key: harvest.redesign.salvage.part.circuit
+    text: CIRCUIT BOARD
+  - key: harvest.redesign.salvage.part.scrap
+    text: BROKEN SCRAP
+  - key: harvest.redesign.salvage.part.hazard
+    text: HAZARDOUS CELL
+  - key: harvest.redesign.salvage.next
+    text: 'Next: {0}'
+  - key: harvest.redesign.salvage.last
+    text: last part
+  - key: harvest.redesign.salvage.status
+    text: "{0}/{1} sorted \xB7 {2} useful parts \xB7 streak {3}"
+  - key: harvest.redesign.salvage.sorted
+    text: Correct bin! Streak {0}.
+  - key: harvest.redesign.salvage.wrong
+    text: Wrong bin. Save useful parts; reject scrap and hazards.
+  - key: harvest.redesign.salvage.missed
+    text: Part slipped away. Watch the next item and its deadline.
+  - key: tools.harvest-effects
+    text: 'Mining: {0} break strength. Deep drilling: {1}% cooling per second, with
+      improved heat resistance.'
   - key: project.capacity
     text: MAKE ROOM OR UPGRADE CARGO
   - key: project.dismiss-summary
@@ -32,6 +242,124 @@ MonoBehaviour:
     text: Tap discard again to permanently give up this saved bonus.
   - key: reward.harvest
     text: 'WATCH AD: +{0} {1}'
+  - key: project.harvest
+    text: Harvest
+  - key: about.mission
+    text: Our mission
+  - key: about.story
+    text: 'Your crew follows fragments of an old interstellar network. Every harvested
+      vein, antenna and outpost brings its silent worlds back into contact. The signal
+      also attracts raiders: build defenses before calling stronger waves.'
+  - key: about.play
+    text: Your expedition, your pace
+  - key: about.promise
+    text: Harvest by hand, turn raw supplies into fuel, and choose your next world.
+      Research opens new equipment; upgraded buildings visibly grow. Nova Shards
+      can shorten construction or change your colony paint. Ads are always optional,
+      and cosmetics never change your strength.
+  - key: theme.shop
+    text: Colony paint shop
+  - key: theme.help
+    text: Buy once, equip freely across all your buildings. Paint never changes stats.
+      Upgrades add hardware instead of changing your chosen color.
+  - key: theme.original
+    text: Original paint
+  - key: theme.ember
+    text: Ember orange
+  - key: theme.jade
+    text: Jade green
+  - key: theme.cyan
+    text: Ion blue
+  - key: theme.violet
+    text: Nebula violet
+  - key: theme.galaxy
+    text: Galaxy
+  - key: theme.galaxy-help
+    text: Deep-space violet paint with a constellation of bright stars.
+  - key: theme.equipped
+    text: Equipped
+  - key: theme.equip
+    text: Equip
+  - key: theme.buy
+    text: 'Buy: {0} shards'
+  - key: theme.confirm
+    text: 'Confirm purchase: {0} shards'
+  - key: theme.unavailable
+    text: This paint cannot be purchased right now. No shards were spent.
+  - key: theme.save-failed
+    text: Could not save your paint purchase. No shards were spent. {0}
+  - key: theme.applied
+    text: '{0} equipped across your colonies.'
+  - key: theme.timers
+    text: Construction and crews
+  - key: crew.starter-help
+    text: Your expedition starts with 20 Nova Shards. Try finishing this job for
+      {0} shards, or keep them and let the timer finish naturally.
+  - key: reward.before-harvest
+    text: After the run, choose Collect or watch an optional ad for double yield
+      before collecting.
+  - key: reward.before-collect
+    text: Your haul is ready, not yet collected. Choose below.
+  - key: reward.supply-help
+    text: Need a little extra? An optional video can send a small resupply to your
+      cargo.
+  - key: reward.supply-watch
+    text: 'Watch ad: +{0} {1}'
+  - key: reward.supply-claimed
+    text: 'Resupply delivered: +{0} {1}'
+  - key: reward.preview-title
+    text: Test ad preview
+  - key: reward.preview-help
+    text: Development preview only. No real ad is requested. Completion tests the
+      normal reward flow.
+  - key: reward.preview-timer
+    text: Reward in {0}s
+  - key: debug.state-help
+    text: Test account controls bypass normal costs and gates. Changes are saved.
+      Harvest tests can run anywhere; synthetic deposits use scrap when the world
+      has none.
+  - key: debug.apply
+    text: Apply
+  - key: debug.invalid
+    text: Enter a non-negative value.
+  - key: debug.level
+    text: Player level
+  - key: debug.finish-jobs
+    text: Finish all construction jobs
+  - key: debug.research
+    text: Research unlocks
+  - key: debug.tools
+    text: Individual tool tiers
+  - key: debug.individual-upgrades
+    text: Individual upgrades
+  - key: debug.inventory-exact
+    text: Exact inventory (ignores capacity)
+  - key: debug.structures
+    text: Placed buildings and timers
+  - key: debug.timer-seconds
+    text: Job seconds remaining
+  - key: debug.exact-xp
+    text: Exact XP
+  - key: research.all-tools-tier
+    text: 'All harvesting tools: tier {0}'
+  - key: research.crew-slot
+    text: Unlock construction crew slot {0}
+  - key: debug.clearance-jobs
+    text: Clearance timers
+  - key: debug.clearance-pad
+    text: '{0} / pad {1}'
+  - key: debug.upgrade-job
+    text: Timer upgrades to the next level
+  - key: debug.place
+    text: Place a test building
+  - key: debug.no-pad
+    text: No free, unobstructed pad. Choose another test world.
+  - key: debug.minigames
+    text: Play any harvest minigame
+  - key: debug.minigames-help
+    text: 'Mining: trace veins. Drilling: control heat and pressure. Siphoning: pump
+      rhythm. Excavation: scan buried targets. Salvage: tether wreckage. Normal results
+      and rewards are used; these runs change your test inventory.'
   - key: reward.construction
     text: 'WATCH AD: SAVE {0}'
   - key: reward.saved
@@ -166,13 +494,13 @@ MonoBehaviour:
   - key: project.view-world
     text: CHECK TRAVEL TO THIS WORLD
   - key: project.produce
-    text: OPEN LOCAL PRODUCER
+    text: Open producer
   - key: project.build-producer
-    text: FIND A LOCAL PRODUCER
+    text: Build producer
   - key: project.find-world
-    text: FIND A SUPPLYING WORLD
+    text: Find on map
   - key: project.manual
-    text: BROWSE RESOURCE ATLAS
+    text: Resource Atlas
   - key: project.while-away
     text: WHILE YOU WERE AWAY
   - key: project.job-ready
@@ -317,7 +645,12 @@ MonoBehaviour:
   - key: tools.mining
     text: MINING
   - key: tools.mining.help
-    text: One upgrade improves both vein mining and pressure drilling.
+    text: One saved equipment ladder, two distinct effects. Mining upgrades strengthen
+      connected-ore breaks. Deep-drilling upgrades improve cooling and heat resistance
+      while you steer through buried layers. Existing tiers and yield bonuses are
+      retained.
+  - key: gather.drill-tool
+    text: 'Tool: {0} (LV {1}, cooling {2}% per second)'
   - key: harvest.vein.title
     text: FOLLOW THE VEIN
   - key: harvest.vein.hint
@@ -1058,8 +1391,8 @@ MonoBehaviour:
   - key: about.title
     text: FRONTIER
   - key: about.body
-    text: Build bases across the stars. Gather, refine, travel, and defend your worlds
-      from alien waves.
+    text: Frontier is a pocket-sized expedition across the stars. Start with a landing
+      ship and a handful of supplies. Leave behind a connected civilization.
   - key: harvest.reward
     text: +{0} {1}
   - key: harvest.backpack-full
@@ -1994,9 +2327,9 @@ MonoBehaviour:
   - key: map.here
     text: YOU ARE HERE
   - key: map.controls
-    text: Info
+    text: Show
   - key: map.hide-controls
-    text: Hide map info
+    text: Hide
   - key: map.return-world
     text: Return to {0}
   - key: map.location.planet
@@ -4871,3 +5204,28 @@ MonoBehaviour:
   - key: service.ads.test-ready
     text: Register this iPhone as a LevelPlay test device. In the suite choose Unity
       Ads > Test > Rewarded, not Live. Gameplay ads remain disabled.
+  - key: content.label.ascension.name
+    text: Ascension
+  - key: content.label.autopilot.name
+    text: Autopilot
+  - key: content.label.builder_2.name
+    text: Builder 2
+  - key: content.label.builder_3.name
+    text: Builder 3
+  - key: purchase.closed
+    text: The purchase session closed. Reopen the game to recover pending purchases.
+  - key: purchase.timeout
+    text: The store did not respond. Check your connection and retry.
+  - key: purchase.connect-failed
+    text: The store could not connect. Check your connection and retry.
+  - key: purchase.waiting
+    text: The store is still processing. Do not buy again; reopen the game and recover
+      pending purchases.
+  - key: purchase.unsettled
+    text: Purchase delivery is not confirmed. Recover pending purchases before buying
+      again.
+  - key: purchase.cancelled
+    text: Purchase cancelled. No new shards were delivered.
+  - key: purchase.deferred
+    text: The store is waiting for approval. Shards arrive only after payment is
+      approved and verified.

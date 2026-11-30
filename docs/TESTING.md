@@ -1,5 +1,57 @@
 # Testing
 
+## Player-experience controls and cosmetic progression
+
+- Latest map/store follow-up: full PlayMode passed **144 tests** with one unsupported allocation probe
+  skipped; full EditMode passed **1011 tests** with four unsupported allocation probes skipped.
+  The narrow harvest regression measures physical dp, whole-label fit and containment across all six games.
+  Geometry-triggered harvest reflow is deferred outside the panel's layout pass to prevent recursive layout.
+  Phone/tablet map and store captures confirmed separated systems and a fully wrapped setup status.
+- Map spacing regressions measure nonintersecting neighboring orbital envelopes across zoom and selection.
+  Route regressions measure the actual rendered curve endpoints and moving marker at both ends, including
+  same-system and cross-system planet destinations.
+- Shard-store regressions reject incomplete/duplicate store mappings, unavailable/Editor payment attempts,
+  mismatched duplicate transaction products and grants after shutdown/save replacement. Shop interaction
+  coverage checks store-localized prices, pending-delivery recovery before buying, disabled repeated taps
+  and no wallet mutation from a payment button or cancelled payment. Real-money Android/iOS sandbox billing
+  and production backend verification/recovery are not exercised by these Editor tests.
+- Analytics teardown coverage simulates a previously initialized adapter after the SDK singleton disappears;
+  withdrawal uses the retained SDK handle rather than resolving the torn-down singleton. The stylesheet
+  regression excludes unsupported `:last-child` and verifies explicit final-tab styling.
+
+- `HarvestRedesignTests` verifies six distinct action/scoring models; `HarvestRedesignFlowTests`
+  exercises actual controls, onboarding, pause, retry and scene/input cleanup through the replacement factory.
+- Resupply regressions verify quoted quantities, cargo space, prior discovery, opt-in, no pre-ad grant,
+  journal settlement and duplicate callbacks. Upgrade comparison checks render visible, different model
+  pixels at current/next levels and the equipped Galaxy theme.
+- Map regressions measure continuous positions around both old zoom thresholds, proportional anchored
+  wheel/pinch input, interruption, bounded pan and selection after gestures. Arrival checks restore the
+  close camera after a map-distance departure, and empty-outro checks complete within two rendered frames
+  without skipping remaining loot, enemies or incoming shots.
+- Follow-up evidence: full PlayMode regression run passed 140 tests with one unsupported allocation probe
+  skipped. After the final layout/status and retained-equipment-name fixes, the affected 13 PlayMode cases
+  passed and the full EditMode suite passed 1005 tests with four unsupported allocation probes skipped.
+  Phone/tablet harvest captures measured no overflow, no text under 12dp and no targets under 48dp;
+  the final board/status separation was verified by the measured layout regression. This is Editor/harness
+  evidence, not physical-device playtesting or proof that the new games are enjoyable.
+- In Editor/development builds, Menu > Debug can set exact XP, shards and inventory, toggle research,
+  set shared mining/tool tiers and individual upgrades, place test buildings, and edit construction,
+  upgrade and active clearance timers. Finishing jobs also releases their assigned builders.
+- All six harvest games can launch from Debug without finding the corresponding deposit first.
+  Mining follows veins; drilling manages pressure and heat. Their saved tool progression remains shared,
+  and debug downgrades also reset legacy drilling tiers so old saves cannot force a higher tier.
+- Cosmetic purchases cover persistence, free reequipping, insufficient funds, stale quotes, save failures,
+  read-only saves and unchanged stats. Runtime checks verify actual repainting and distinct weapon effects.
+- The narrow minigame check constrains the real shell, checks full-width rows, button bounds/touch sizes
+  and measured whole-label fit. Inspect the rendered phone/tablet captures as well: generic UI lint
+  alone missed the custom drilling buttons.
+- Development ad previews are five-second, opt-in simulations with durable reward settlement.
+  Harvest doubling is offered after play but before Collect. Native ads, multitouch, device performance
+  and long-term hands-on progression still require physical-device playtesting.
+- Full-suite verification: **988 EditMode** and **131 PlayMode** passed (allocation-counter probes skipped).
+  The minimal map now pans within a clamped local chart, a rejected double-yield offer stays visible but
+  disabled with its reason, and the runtime Hyperspace self-check table now matches `Golden.cs`.
+
 ## Side-on lander and scanner-limited project map
 
 - Ship presentation uses the screen-top terrain silhouette and a horizontal profile. Downward air boosters
@@ -25,7 +77,7 @@
 ## Project icons and full-loop tutorial follow-up
 
 - Lab shortcut selects Utility and scrolls the Research Lab card into view; tracked Utility projects use the same route.
-- Track stars toggle saved state and selected styling, including the persistent shortage-overlay header.
+- Track stars toggle saved state and selected styling on originating project cards; shortages do not repeat them.
 - Resume is icon-only in the safe-area HUD corner below the top bar, with first-session guidance beside it.
 - The live guide now ends with research and an upgrade, preserving its original six objective identities and skip state.
   How to Play explains the full harvesting/storage/crafting/XP/research/upgrading/exploration/expansion loop.

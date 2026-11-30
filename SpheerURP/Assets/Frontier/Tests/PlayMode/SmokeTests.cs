@@ -92,19 +92,14 @@ namespace Frontier.Tests
             var sheet = overlay.Q(className: "fr-shortage");
             Assert.Less(sheet.resolvedStyle.width, origin.resolvedStyle.width, "Resource help is narrower than a normal panel.");
             var actions = overlay.Q("shortage-actions");
-            Assert.AreEqual(1, overlay.Query(className: "fr-shortage-actions").ToList().Count,
-                "Source and manual actions share a single horizontal strip.");
-            Assert.AreEqual(FlexDirection.Row, actions.resolvedStyle.flexDirection);
-            var sourceAction = actions.Q<Button>("shortage-build-producer");
+            Assert.AreEqual(FlexDirection.Column, actions.resolvedStyle.flexDirection);
+            var sourceAction = overlay.Q<Button>("shortage-build-producer");
             var manualAction = actions.Q<Button>("shortage-manual");
             Assert.IsNotNull(sourceAction);
             Assert.IsNotNull(manualAction);
-            Assert.That(manualAction.layout.y, Is.EqualTo(sourceAction.layout.y).Within(1f));
-            Assert.Greater(manualAction.layout.x, sourceAction.layout.x);
-            foreach (var button in overlay.Query<Button>().ToList())
+            foreach (var button in overlay.Query<Button>(className: "fr-btn").ToList())
             {
-                Assert.AreEqual(0, button.Query<Label>().ToList().Count, "Shortage actions use icons, not full text rows.");
-                Assert.IsFalse(string.IsNullOrEmpty(button.tooltip), "Every icon keeps a localized action label.");
+                Assert.Greater(button.Query<Label>().ToList().Count, 0, "Source actions have visible text.");
             }
             Assert.IsTrue(rt.Ui.HandleBack());
             Assert.IsNull(rt.Ui.DebugRoot.Q("shortage-overlay"));
@@ -358,7 +353,7 @@ namespace Frontier.Tests
             Assert.IsNotNull(start, "Surface scrap remains harvestable by tapping the Mining Rig.");
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = start; start.SendEvent(submit); }
             Assert.IsTrue(rt.Ui.DebugBusy);
-            Assert.IsInstanceOf<VeinGame>(rt.Ui.DebugActiveGather);
+            Assert.IsInstanceOf<ConnectedMiningGame>(rt.Ui.DebugActiveGather);
             rt.Ui.DebugActiveGather.DebugComplete(0.8f, 1, 1);
             deadline = Time.realtimeSinceStartup + 5;
             while (rt.Ui.DebugRoot.Q<Button>("minigame-collect-resources") == null && Time.realtimeSinceStartup < deadline)
@@ -377,7 +372,7 @@ namespace Frontier.Tests
             start = rt.Ui.DebugRoot.Q<Button>("harvest-start-" + wood.id + "-Chop");
             Assert.IsNotNull(start);
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = start; start.SendEvent(submit); }
-            Assert.IsInstanceOf<NodeGame>(rt.Ui.DebugActiveGather);
+            Assert.IsInstanceOf<DirectionalLumberGame>(rt.Ui.DebugActiveGather);
             rt.Ui.DebugActiveGather.DebugComplete(0.8f, 1, 1);
             deadline = Time.realtimeSinceStartup + 5;
             while (rt.Ui.DebugRoot.Q<Button>("minigame-collect-resources") == null && Time.realtimeSinceStartup < deadline)
@@ -708,6 +703,8 @@ namespace Frontier.Tests
             Assert.IsNull(rt.Ui.DebugRoot.Q(className: "fr-modal"));
             rt.Ui.DebugMap(rt.State.planet, 2f);
             Assert.IsTrue(rt.Ui.HandleBack());
+            yield return new WaitForSecondsRealtime(0.8f);
+            Assert.IsFalse(rt.Ui.DebugMapOpen);
             Assert.IsFalse(rt.Ui.HandleBack());
             Assert.IsTrue(rt.Ui.DebugPausedGather(MinigameKind.Chop, true));
             Assert.IsTrue(rt.Ui.HandleBack());
@@ -1038,7 +1035,8 @@ namespace Frontier.Tests
                 .Find(label => label.text == UiText.Get("shards.ad.title")));
             Assert.IsNotNull(runtime.Ui.DebugRoot.Q<Button>("shards-watch-ad"),
                 "Offers remain visible even when native playback is unavailable.");
-            Assert.IsFalse(runtime.Ui.DebugRoot.Q<Button>("shards-watch-ad").enabledInHierarchy);
+            Assert.IsTrue(runtime.Ui.DebugRoot.Q<Button>("shards-watch-ad").enabledInHierarchy,
+                "Editor offers use the timed development preview.");
             runtime.Ui.DebugMenu("ranks");
             runtime.Ui.DebugMenu("ranks");
             var score = runtime.State.FrontierScore;
@@ -1885,7 +1883,12 @@ namespace Frontier.Tests
             var minimalAxes = rt.Ui.DebugMapOrbitAxes(rt.State.planet);
             Assert.AreEqual(0.65f, minimalAxes.y / minimalAxes.x, 0.0001f);
             var info = rt.Ui.DebugRoot.Q<Button>("map-show-controls");
-            Assert.IsTrue(info.Query<Label>().ToList().Any(label => label.text == "Info"));
+            Assert.IsTrue(info.Query<Label>().ToList().Any(label => label.text == UiText.Get("map.controls")));
+            Assert.AreEqual(DisplayStyle.Flex, rt.Ui.DebugRoot.Q<Button>("map-zoom-in").resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.Flex, rt.Ui.DebugRoot.Q<Button>("map-zoom-out").resolvedStyle.display);
+            double beforePan = rt.Ui.DebugMapCenterX;
+            rt.Ui.DebugMapPan(20, 0);
+            Assert.AreNotEqual(beforePan, rt.Ui.DebugMapCenterX, "The minimal chart remains pannable.");
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = info; info.SendEvent(submit); }
             yield return null;
             var fullAxes = rt.Ui.DebugMapOrbitAxes(rt.State.planet);
@@ -1894,12 +1897,19 @@ namespace Frontier.Tests
             var hideInfo = rt.Ui.DebugRoot.Q<Button>("map-hide-controls");
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = hideInfo; hideInfo.SendEvent(submit); }
             yield return null;
+            var planetButton = rt.Ui.DebugRoot.Q<Button>("map-planet-" + rt.State.planet.Id);
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = planetButton; planetButton.SendEvent(submit); }
+            Assert.IsFalse(rt.Ui.DebugMapMinimal, "Selecting a planet reveals its controls.");
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = hideInfo; hideInfo.SendEvent(submit); }
+            yield return null;
             var location = rt.Ui.DebugRoot.Q<Label>("map-location");
             Assert.AreEqual(UiText.Get("map.location.planet", rt.State.planet.Name, rt.State.planet.Star.Name), location.text);
             rt.Ui.DebugMapZoomStep(false);
+            yield return new WaitForSecondsRealtime(0.65f);
             Assert.IsTrue(rt.Ui.DebugMapInNeighbors);
             Assert.AreEqual(UiText.Get("map.location.system", rt.State.planet.Star.Name), location.text);
             rt.Ui.DebugMapZoomStep(false);
+            yield return new WaitForSecondsRealtime(0.65f);
             Assert.IsFalse(rt.Ui.DebugMapInNeighbors);
             StringAssert.Contains("Sector", location.text);
             var controls = rt.Ui.DebugRoot.Q<Button>("map-show-controls");
@@ -1914,7 +1924,9 @@ namespace Frontier.Tests
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = hide; hide.SendEvent(submit); }
             Assert.IsTrue(rt.Ui.DebugMapMinimal);
             rt.Ui.DebugMapZoomStep(true);
+            yield return new WaitForSecondsRealtime(0.65f);
             rt.Ui.DebugMapZoomStep(true);
+            yield return new WaitForSecondsRealtime(0.65f);
             rt.Ui.DebugMapZoomStep(true);
             yield return new WaitForSecondsRealtime(1.4f);
             Assert.IsFalse(rt.Ui.DebugMapOpen, "Further inward zoom on the current system returns to the planet.");
@@ -1932,6 +1944,258 @@ namespace Frontier.Tests
             yield return new WaitForSecondsRealtime(0.8f);
             Assert.IsFalse(rt.Ui.DebugMapOpen);
             Assert.AreEqual(0f, rt.Planet.MapZoomBlend, "Interrupting an entry restores the world camera.");
+        }
+
+        [UnityTest]
+        public IEnumerator MinigameControlsFitNarrowPanelsWithoutClippingHoldButtons()
+        {
+            new GameObject("NarrowMinigamesBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            foreach (MinigameKind kind in Enum.GetValues(typeof(MinigameKind)))
+            {
+                Assert.IsTrue(rt.Ui.DebugGather(kind));
+                var controls = rt.Ui.DebugRoot.Q(className: "fr-minigame-controls");
+                controls.parent.style.width = 480;
+                yield return null;
+                yield return null;
+                Assert.AreEqual(controls.parent.contentRect.width, controls.resolvedStyle.width, 1, kind.ToString());
+                Vector2 panelOrigin = RuntimePanelUtils.ScreenToPanel(controls.panel, Vector2.zero);
+                Vector2 panelOffset = RuntimePanelUtils.ScreenToPanel(controls.panel, new Vector2(100f, 0f));
+                float unitsPerDp = Mathf.Abs(panelOffset.x - panelOrigin.x) * ScreenMetrics.Density / 100f;
+                Assert.Greater(unitsPerDp, 0f);
+                foreach (var button in controls.Query<Button>().ToList())
+                {
+                    Assert.LessOrEqual(button.worldBound.xMax, controls.worldBound.xMax + 1, kind.ToString());
+                    Assert.GreaterOrEqual(button.worldBound.xMin, controls.worldBound.xMin - 1, kind.ToString());
+                    Assert.GreaterOrEqual(button.worldBound.yMin, controls.worldBound.yMin - 1, kind.ToString());
+                    Assert.LessOrEqual(button.worldBound.yMax, controls.worldBound.yMax + 1, kind.ToString());
+                    Assert.GreaterOrEqual(button.worldBound.width / unitsPerDp, 48f, button.name + " width in physical dp");
+                    Assert.GreaterOrEqual(button.worldBound.height / unitsPerDp, 48f, button.name + " height in physical dp");
+                    Assert.AreEqual(WhiteSpace.NoWrap, button.resolvedStyle.whiteSpace);
+                    if (string.IsNullOrEmpty(button.text)) continue;
+                    var textSize = button.MeasureTextSize(button.text, 0,
+                        VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                    Assert.LessOrEqual(textSize.x, button.contentRect.width + 1, button.name + " must fit its whole label");
+                    Assert.LessOrEqual(textSize.y, button.contentRect.height + 1, button.name);
+                }
+            }
+        }
+
+        sealed class PurchaseStoreFixture : IPurchaseService
+        {
+            public bool IsConfigured => true;
+            public int fetches, recoveries, purchases;
+            public TaskCompletionSource<ServiceResult<PurchaseReceipt>> payment;
+            public Task<ServiceResult> InitializeAsync() => Task.FromResult(ServiceResult.Success());
+            public Task<ServiceResult<IReadOnlyList<StoreProduct>>> FetchProductsAsync(IReadOnlyList<string> ids)
+            {
+                fetches++;
+                return Task.FromResult(ServiceResult<IReadOnlyList<StoreProduct>>.Success(
+                    ids.Select(id => new StoreProduct(id, "LOCAL 1.23", "Store pack")).ToArray()));
+            }
+            public Task<ServiceResult<IReadOnlyList<PurchaseReceipt>>> RestoreAsync()
+            {
+                recoveries++;
+                return Task.FromResult(ServiceResult<IReadOnlyList<PurchaseReceipt>>.Success(Array.Empty<PurchaseReceipt>()));
+            }
+            public Task<ServiceResult<PurchaseReceipt>> PurchaseAsync(string id)
+            {
+                purchases++;
+                payment = new TaskCompletionSource<ServiceResult<PurchaseReceipt>>();
+                return payment.Task;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ShardStoreUsesLocalizedPricesAndNeverGrantsFromButtonPressOrCancellation()
+        {
+            new GameObject("ShardStoreBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            rt.Ui.DebugMenu("shards");
+            var packs = rt.State.db.shardRules.data.packs;
+            foreach (var pack in packs)
+            {
+                var button = rt.Ui.DebugRoot.Q<Button>("shard-pack-buy-" + pack.id);
+                Assert.IsNotNull(button);
+                Assert.IsFalse(button.enabledSelf, "Unconfigured native payments must not open a fake store.");
+            }
+            Assert.AreEqual(UiText.Get("shards.store.setup"), rt.Ui.DebugRoot.Q<Label>("shard-store-status").text);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(WhiteSpace.Normal, rt.Ui.DebugRoot.Q<Label>("shard-store-status").resolvedStyle.whiteSpace);
+            var unavailable = new UnavailableFrontierProvider();
+            var store = new PurchaseStoreFixture();
+            rt.Ui.DebugSetServices(new FrontierServices(new ConsentService(new DeletionConsentStore()),
+                unavailable, store, unavailable, unavailable, unavailable, unavailable, unavailable,
+                new LocalTimeService(), unavailable));
+            rt.Ui.DebugMenu("shards");
+            int before = rt.State.ShardBalance;
+            void Press(string name)
+            {
+                var button = rt.Ui.DebugRoot.Q<Button>(name);
+                Assert.IsNotNull(button, name);
+                using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = button; button.SendEvent(submit); }
+            }
+            Press("shard-store-connect");
+            yield return null;
+            Assert.AreEqual(1, store.fetches);
+            Assert.AreEqual(1, store.recoveries);
+            var buy = rt.Ui.DebugRoot.Q<Button>("shard-pack-buy-" + packs[0].id);
+            Assert.IsTrue(buy.enabledSelf);
+            StringAssert.Contains("LOCAL 1.23", buy.text);
+            Assert.AreEqual(before, rt.State.ShardBalance);
+            Press(buy.name);
+            Assert.AreEqual(1, store.purchases);
+            Assert.AreEqual(before, rt.State.ShardBalance);
+            foreach (var pack in packs)
+                Assert.IsFalse(rt.Ui.DebugRoot.Q<Button>("shard-pack-buy-" + pack.id).enabledSelf);
+            store.payment.SetResult(ServiceResult<PurchaseReceipt>.Failed("Test payment cancelled"));
+            yield return null;
+            Assert.AreEqual(before, rt.State.ShardBalance);
+            Assert.AreEqual("Test payment cancelled", rt.Ui.DebugRoot.Q<Label>("shard-store-status").text);
+            Assert.IsFalse(rt.Ui.DebugRoot.Q<Button>(buy.name).enabledSelf, "Retry delivery before another payment.");
+        }
+
+        [UnityTest]
+        public IEnumerator DevelopmentAdOfferShowsCountdownAndSettlesOnlyAfterOptIn()
+        {
+            new GameObject("DevelopmentAdBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            var unavailable = new UnavailableFrontierProvider();
+            var services = new FrontierServices(new ConsentService(new DeletionConsentStore()),
+                new DevelopmentAdsPreview(), unavailable, unavailable, unavailable,
+                unavailable, unavailable, unavailable, new LocalTimeService(), unavailable);
+            rt.Ui.DebugSetServices(services);
+            Assert.AreEqual(5, ((IRewardedAdPreview)services.Ads).PreviewSeconds);
+            rt.Ui.DebugMenu("shards");
+            int before = rt.State.ShardBalance;
+            Assert.IsNull(rt.Ui.DebugRoot.Q("development-ad-preview"));
+            void Press(string name)
+            {
+                var button = rt.Ui.DebugRoot.Q<Button>(name);
+                Assert.IsNotNull(button, name);
+                using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = button; button.SendEvent(submit); }
+            }
+            Press("shards-watch-ad");
+            Press("rewarded-consent-cancel");
+            yield return null;
+            Assert.AreEqual(before, rt.State.ShardBalance);
+            Assert.IsNull(rt.Ui.DebugRoot.Q("development-ad-preview"));
+            Press("shards-watch-ad");
+            Press("rewarded-consent-allow");
+            deadline = Time.realtimeSinceStartup + 3;
+            while (rt.Ui.DebugRoot.Q("development-ad-preview") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var preview = rt.Ui.DebugRoot.Q("development-ad-preview");
+            Assert.IsNotNull(preview);
+            Assert.IsTrue(preview.Query<Label>().ToList().Any(label => label.text == UiText.Get("reward.preview-title")));
+            Assert.AreEqual(before, rt.State.ShardBalance);
+            yield return new WaitForSecondsRealtime(1);
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q("development-ad-preview"));
+            deadline = Time.realtimeSinceStartup + 8;
+            while (rt.Ui.DebugRoot.Q("development-ad-preview") != null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsNull(rt.Ui.DebugRoot.Q("development-ad-preview"));
+            Assert.Greater(rt.State.ShardBalance, before);
+            int after = rt.State.ShardBalance;
+            rt.Ui.DebugMenu("shards");
+            yield return null;
+            Assert.AreEqual(after, rt.State.ShardBalance, "Refreshing an offer never grants a second reward.");
+        }
+
+        [UnityTest]
+        public IEnumerator ShortageAdShowsAnExactOptInResupplyBeforeGrantingAnything()
+        {
+            new GameObject("ShortageAdBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            var unavailable = new UnavailableFrontierProvider();
+            var services = new FrontierServices(new ConsentService(new DeletionConsentStore()),
+                new DevelopmentAdsPreview(), unavailable, unavailable, unavailable,
+                unavailable, unavailable, unavailable, new LocalTimeService(), unavailable);
+            rt.Ui.DebugSetServices(services);
+            var wood = rt.Db.FindResource("wood");
+            rt.State.Add(wood, 1, false);
+            rt.State.backpack.Clear();
+            int needed = Math.Min(7, Math.Max(1, wood.stackSize / 4));
+            rt.Ui.DebugShortage(wood, needed);
+            yield return null;
+            void Press(string name)
+            {
+                var button = rt.Ui.DebugRoot.Q<Button>(name);
+                Assert.IsNotNull(button, name);
+                Assert.IsTrue(button.enabledInHierarchy, name);
+                using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = button; button.SendEvent(submit); }
+            }
+            var watch = rt.Ui.DebugRoot.Q<Button>("shortage-watch-ad");
+            Assert.IsNotNull(watch);
+            Assert.AreEqual(UiText.Get("reward.supply-watch", needed, wood.LocalizedName),
+                watch.Q<Label>(className: "fr-btn-label").text);
+            Press("shortage-watch-ad");
+            Press("rewarded-consent-cancel");
+            yield return null;
+            Assert.AreEqual(0, rt.State.Count(wood));
+            Assert.IsNull(rt.State.GameplayReward);
+            yield return new WaitForSecondsRealtime(1.1f);
+            Press("shortage-watch-ad");
+            Press("rewarded-consent-allow");
+            deadline = Time.realtimeSinceStartup + 3;
+            while (rt.Ui.DebugRoot.Q("development-ad-preview") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q("development-ad-preview"));
+            Assert.AreEqual(0, rt.State.Count(wood));
+            deadline = Time.realtimeSinceStartup + 8;
+            while (rt.State.Count(wood) == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.AreEqual(needed, rt.State.Count(wood));
+            Assert.AreEqual("settled", rt.State.GameplayReward.state);
+            Assert.IsNull(rt.Ui.DebugRoot.Q<Button>("shortage-watch-ad"), "The offer disappears once the shortfall is filled.");
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q("shortage-overlay"), "Resupply should return to the same resource help.");
+        }
+
+        [UnityTest]
+        public IEnumerator UpgradePopupShowsActualCurrentAndNextAppearanceIncludingTheEquippedTheme()
+        {
+            new GameObject("UpgradePreviewBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            var gun = rt.State.DebugPlace(rt.Db.StructureOfKind(StructureKind.Gunner), 0, 1);
+            rt.Ui.DebugTapStructure(gun);
+            yield return null;
+            var row = rt.Ui.DebugRoot.Q("structure-upgrade-appearance");
+            Assert.IsNotNull(row);
+            var current = row.Q<Image>("structure-upgrade-preview-1");
+            var next = row.Q<Image>("structure-upgrade-preview-2");
+            Assert.IsNotNull(current.image);
+            Assert.IsNotNull(next.image);
+            Assert.AreNotSame(current.image, next.image);
+            var firstPixels = ((Texture2D)current.image).GetPixels32();
+            var secondPixels = ((Texture2D)next.image).GetPixels32();
+            Assert.IsTrue(firstPixels.Any(pixel => pixel.a > 32), "Current model must render, not an empty icon.");
+            Assert.IsTrue(secondPixels.Any(pixel => pixel.a > 32), "Next model must render.");
+            Assert.IsFalse(firstPixels.SequenceEqual(secondPixels), "A newly added barrel must change the actual picture.");
+            Assert.IsTrue(row.Query<Label>().ToList().Any(label => label.text == "->"));
+            rt.State.DebugSetShards(10000);
+            Assert.IsTrue(rt.State.PurchaseBuildingTheme("galaxy", rt.State.BuildingThemePrice("galaxy"), out _));
+            yield return null;
+            rt.Ui.DebugTapStructure(gun);
+            yield return null;
+            row = rt.Ui.DebugRoot.Q("structure-upgrade-appearance");
+            Assert.IsNotNull(row);
+            var themed = ((Texture2D)row.Q<Image>("structure-upgrade-preview-1").image).GetPixels32();
+            Assert.IsFalse(firstPixels.SequenceEqual(themed), "Preview includes the equipped paint and star details.");
+            rt.Ui.DebugReset();
+            yield return null;
+            Assert.IsNull(GameObject.Find("UpgradeSnapshot"), "Snapshot models and cameras must be released immediately.");
         }
 
         [UnityTest]
@@ -1954,7 +2218,8 @@ namespace Frontier.Tests
                 var materials = anchor.GetComponentsInChildren<MeshRenderer>()
                     .SelectMany(renderer => renderer.sharedMaterials).Where(material => material != null).ToList();
                 var accent = materials.First(material => material.name == "Structure_Accent");
-                Assert.Less(Vector4.Distance(StructureAppearance.AccentForLevel(level), accent.GetColor("_BaseColor")), 0.0001f);
+                Assert.Less(Vector4.Distance(StructureAppearance.ThemeAccent(rt.State.BuildingTheme,
+                    StructureAppearance.AccentForLevel(level)), accent.GetColor("_BaseColor")), 0.0001f);
                 var foundation = materials.First(material => material.name == "Structure_Base");
                 Assert.Less(Vector4.Distance((Color)new Color32(18, 21, 24, 255), foundation.GetColor("_BaseColor")), 0.0001f);
                 if (definition == lumber)
@@ -1971,6 +2236,15 @@ namespace Frontier.Tests
             yield return null;
             Check(lumber, 9);
             Check(mine, 5);
+            rt.State.DebugSetShards(10000);
+            Assert.IsTrue(rt.State.PurchaseBuildingTheme("galaxy", 10000, out _));
+            yield return null;
+            yield return null;
+            Check(lumber, 9);
+            Check(mine, 5);
+            Assert.AreEqual(9, first.level);
+            Assert.AreEqual(12, rt.Planet.Spin.Find("Struct_" + lumber.id).GetComponentsInChildren<Transform>()
+                .Count(part => part.name == "GalaxyStar"));
             var source = ModelLibrary.Prefab(lumber.modelKey).GetComponent<MeshRenderer>().sharedMaterials
                 .First(material => material.name == "Structure_Accent");
             Assert.Less(Vector4.Distance(StructureAppearance.AccentForLevel(1), source.GetColor("_BaseColor")), 0.0001f,
@@ -2977,7 +3251,7 @@ namespace Frontier.Tests
         }
 
         [UnityTest]
-        public IEnumerator RewardedOffersStayVisibleWithoutNativeAdsAndNeverSimulateRewards()
+        public IEnumerator DevelopmentRewardOffersAreOptionalAndPreviewableBeforeCollection()
         {
             new GameObject("VisibleRewardOffersBootstrap").AddComponent<FrontierBootstrap>();
             float deadline = Time.realtimeSinceStartup + 30;
@@ -2998,8 +3272,7 @@ namespace Frontier.Tests
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = wallet; wallet.SendEvent(submit); }
             var watch = rt.Ui.DebugRoot.Q<Button>("shards-watch-ad");
             Assert.IsNotNull(watch, "Unavailable playback must not hide the offer.");
-            Assert.IsFalse(watch.enabledInHierarchy);
-            Assert.AreEqual(UiText.Get("reward.platform"), rt.Ui.DebugRoot.Q<Label>("free-shards-ad-status").text);
+            Assert.IsTrue(watch.enabledInHierarchy);
             int shards = rt.State.ShardBalance;
             Assert.IsNull(rt.State.GameplayReward);
 
@@ -3009,7 +3282,7 @@ namespace Frontier.Tests
             rt.Ui.DebugTapStructure(refinery);
             watch = rt.Ui.DebugRoot.Q<Button>("construction-reward");
             Assert.IsNotNull(watch, "Construction ads belong beside the timer, not only in the crew page.");
-            Assert.IsFalse(watch.enabledInHierarchy);
+            Assert.IsTrue(watch.enabledInHierarchy);
             Assert.IsNotNull(rt.Ui.DebugRoot.Q<Button>("builder-finish-" + refinery.planetId + "-" + refinery.slot));
             Assert.IsNull(rt.Ui.DebugRoot.Q("structure-open-jobs"));
             int remaining = rt.State.BuilderJobSecondsRemaining(refinery);
@@ -3021,7 +3294,7 @@ namespace Frontier.Tests
             while (rt.Ui.DebugRoot.Q("minigame-result") == null && Time.realtimeSinceStartup < deadline) yield return null;
             watch = rt.Ui.DebugRoot.Q<Button>("minigame-double-yield");
             Assert.IsNotNull(watch, "The first harvest should expose the optional bonus, including in Editor.");
-            Assert.IsFalse(watch.enabledInHierarchy);
+            Assert.IsTrue(watch.enabledInHierarchy);
             Assert.IsNotNull(rt.Ui.DebugRoot.Q<Button>("minigame-collect-resources"));
             Assert.IsNull(rt.State.GameplayReward);
             Assert.AreEqual(shards, rt.State.ShardBalance);
@@ -3352,6 +3625,9 @@ namespace Frontier.Tests
             rt.Ui.DebugShip(0);
             yield return null;
             var upgrade = rt.Ui.DebugRoot.Q("upgrade-pack");
+            var track = upgrade.Q<Button>(className: "fr-project-track");
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = track; track.SendEvent(submit); }
+            upgrade = rt.Ui.DebugRoot.Q("upgrade-pack");
             var chip = upgrade.Q<Button>(className: "fr-itemchip-find");
             Assert.IsNotNull(chip);
             using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = chip; chip.SendEvent(submit); }
@@ -3361,15 +3637,8 @@ namespace Frontier.Tests
             foreach (var label in rt.Ui.DebugRoot.Q(className: "fr-project-body").Query<Label>(className: "fr-small").ToList())
                 Assert.AreEqual(WhiteSpace.Normal, label.resolvedStyle.whiteSpace, "Exact shortfalls must stay readable.");
             Assert.IsTrue(rt.Ui.DebugRoot.Query<Label>().ToList().Exists(label => label.text.Contains("Still missing:")));
-            var track = rt.Ui.DebugRoot.Q("shortage-overlay").Q<Button>("shortage-track");
-            Assert.IsTrue(track.parent.ClassListContains("fr-modal-head"), "Tracking uses the header, not another action row.");
-            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = track; track.SendEvent(submit); }
-            Assert.AreEqual("pack", rt.State.TrackedProject.id);
-            Assert.IsTrue(track.ClassListContains("fr-project-track-on"), "The overlay header refreshes without being rebuilt.");
-            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = track; track.SendEvent(submit); }
-            Assert.IsFalse(rt.State.HasTrackedProject);
-            Assert.AreEqual(UiText.Get("project.track"), track.tooltip);
-            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = track; track.SendEvent(submit); }
+            Assert.IsNull(rt.Ui.DebugRoot.Q("shortage-overlay").Q<Button>("shortage-track"),
+                "Resource help only exposes source actions; project tracking remains on the originating card.");
             rt.Ui.DebugShortage(rt.Db.FindResource("stone"), 17);
             yield return null;
             Assert.IsTrue(rt.Ui.DebugRoot.Query<Label>().ToList().Exists(label => label.text.Contains("Need 17")));
@@ -3388,17 +3657,15 @@ namespace Frontier.Tests
             rt.State.DebugPlace(rt.Db.StructureOfKind(StructureKind.Lumber), 0);
             yield return null;
             rt.Ui.DebugShortage(rt.Db.FindResource("wood"), 17);
-            var produce = rt.Ui.DebugRoot.Q<Button>("shortage-produce");
+            var produce = rt.Ui.DebugRoot.Q<Button>("shortage-harvest");
             Assert.IsNotNull(produce);
-            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = produce; produce.SendEvent(submit); }
-            Assert.IsNull(rt.Ui.DebugRoot.Q("shortage-overlay"));
-            Assert.IsNotNull(rt.Ui.DebugRoot.Q("harvest-start-wood-Chop"), "The producer icon opens the real building.");
+            Assert.IsTrue(produce.Query<Label>().ToList().Exists(label => label.text == UiText.Get("project.harvest")));
             Assert.AreEqual(0, rt.State.Count(rt.Db.FindResource("wood")), "Finding a source never grants resources.");
             rt.Ui.DebugShortage(rt.Db.FindResource("wood"), 17);
             var overlay = rt.Ui.DebugRoot.Q("shortage-overlay");
             using (var down = PointerDownEvent.GetPooled()) { down.target = overlay; overlay.SendEvent(down); }
             Assert.IsNull(rt.Ui.DebugRoot.Q("shortage-overlay"), "Tapping the backdrop dismisses only the shortage.");
-            Assert.IsNotNull(rt.Ui.DebugRoot.Q("harvest-start-wood-Chop"));
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q("shop-structure-" + rt.Db.StructureOfKind(StructureKind.Lumber).id));
             rt.Ui.DebugProject();
             yield return null;
             Assert.IsNotNull(rt.Ui.DebugRoot.Q("project-open"));
@@ -3411,6 +3678,11 @@ namespace Frontier.Tests
             rt.Ui.DebugMenu("tutorial");
             Assert.IsTrue(rt.Ui.DebugRoot.Query<Label>().ToList().Exists(l => l.text == UiText.Get("tutorial.map.body")));
             Assert.IsTrue(rt.Ui.DebugRoot.Query<Label>().ToList().Exists(l => l.text == UiText.Get("network.help")));
+            rt.Ui.DebugShortage(rt.Db.FindResource("wood"), 17);
+            produce = rt.Ui.DebugRoot.Q<Button>("shortage-harvest");
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = produce; produce.SendEvent(submit); }
+            Assert.IsNull(rt.Ui.DebugRoot.Q("shortage-overlay"));
+            Assert.IsTrue(rt.Ui.DebugBusy, "The labeled Harvest action starts the minigame directly.");
         }
 
         [UnityTest]
@@ -3434,22 +3706,17 @@ namespace Frontier.Tests
             yield return null;
             yield return null;
             var actions = overlay.Q("shortage-actions");
-            var buttons = actions.Query<Button>().ToList();
-            Assert.GreaterOrEqual(buttons.Count, 5, "Exercise storage, production and manual actions together.");
-            Assert.AreEqual(Wrap.Wrap, actions.resolvedStyle.flexWrap);
-            Assert.That(buttons[1].layout.y, Is.EqualTo(buttons[0].layout.y).Within(1f),
-                "Actions must fill the row before wrapping, not stack individually.");
-            Assert.Greater(buttons[1].layout.x, buttons[0].layout.x);
-            Assert.Greater(buttons[buttons.Count - 1].layout.y, buttons[0].layout.y,
-                "Extra actions wrap rather than overflow the narrow panel.");
+            var buttons = overlay.Query<Button>(className: "fr-btn").ToList();
+            Assert.GreaterOrEqual(buttons.Count, 2, "Exercise storage and Atlas actions.");
+            Assert.AreEqual(FlexDirection.Column, actions.resolvedStyle.flexDirection);
             foreach (var button in buttons)
             {
-                Assert.That(button.layout.width, Is.EqualTo(UiKit.Size.Touch).Within(1f));
-                Assert.That(button.layout.height, Is.EqualTo(UiKit.Size.Touch).Within(1f));
+                Assert.GreaterOrEqual(button.layout.height, UiKit.Size.Touch - 1);
+                Assert.IsNotNull(button.Q<Label>(className: "fr-btn-label"));
                 Assert.GreaterOrEqual(button.layout.x, 0);
-                Assert.LessOrEqual(button.layout.xMax, actions.layout.width + 1);
+                Assert.LessOrEqual(button.layout.xMax, button.parent.layout.width + 1);
             }
-            StringAssert.Contains(rt.State.planet.Name, actions.Q<Button>("shortage-withdraw").tooltip);
+            StringAssert.Contains(rt.State.planet.Name, overlay.Q<Button>("shortage-withdraw").tooltip);
             Assert.AreEqual(12, WarehouseOps.Held(storage, wood.id), "Changing layout never spends stored resources.");
         }
 
@@ -3788,37 +4055,51 @@ namespace Frontier.Tests
                 var mode = rt.Ui.DebugRoot.Q<Button>("map-switch-view");
                 Assert.AreEqual(UiText.Get("map.mode.neighbors"), mode.text);
                 using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = mode; mode.SendEvent(submit); }
-                yield return null;
+                yield return new WaitForSecondsRealtime(0.65f);
                 Assert.IsFalse(rt.Ui.DebugMapInSystem);
                 Assert.IsTrue(rt.Ui.DebugMapInNeighbors);
                 Assert.AreEqual(UiText.Get("map.mode.overview"), mode.text);
+                var readout = rt.Ui.DebugRoot.Q<Label>("map-scale-readout");
+                var hideControls = rt.Ui.DebugRoot.Q<Button>("map-hide-controls");
+                Assert.IsFalse(readout.worldBound.Overlaps(hideControls.worldBound),
+                    "The scale readout must reserve the measured Hide button width on phones.");
                 Assert.AreEqual(DisplayStyle.None, chart.Q<Button>("map-planet-" + destination.Id).resolvedStyle.display);
                 using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = mode; mode.SendEvent(submit); }
+                yield return new WaitForSecondsRealtime(0.65f);
                 Assert.IsFalse(rt.Ui.DebugMapInNeighbors);
                 Assert.AreEqual(UiText.Get("map.mode.orbits"), mode.text);
                 using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = mode; mode.SendEvent(submit); }
+                yield return new WaitForSecondsRealtime(0.65f);
                 Assert.IsTrue(rt.Ui.DebugMapInSystem);
                 Assert.AreEqual(destination.Id, rt.Ui.DebugMapSelectedId, "Changing chart scale cannot change the destination.");
                 var zoomOut = rt.Ui.DebugRoot.Q<Button>("map-zoom-out");
                 var zoomIn = rt.Ui.DebugRoot.Q<Button>("map-zoom-in");
                 using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = zoomOut; zoomOut.SendEvent(submit); }
-                Assert.IsTrue(rt.Ui.DebugMapInNeighbors, "One minus press moves straight to expanded neighbors.");
+                Assert.IsTrue(rt.Ui.DebugMapInSystem, "Preset zoom begins from the visible scale rather than snapping.");
+                yield return new WaitForSecondsRealtime(0.65f);
+                Assert.IsTrue(rt.Ui.DebugMapInNeighbors, "One minus press eases to expanded neighbors.");
                 deadline = Time.realtimeSinceStartup + 8;
                 while (chart.Q<Button>("map-system-" + rt.State.planet.Star.Id) == null &&
                     Time.realtimeSinceStartup < deadline) yield return null;
                 Assert.IsNotNull(chart.Q<Button>("map-system-" + rt.State.planet.Star.Id));
                 using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = zoomOut; zoomOut.SendEvent(submit); }
+                yield return new WaitForSecondsRealtime(0.65f);
                 Assert.IsFalse(rt.Ui.DebugMapInNeighbors);
                 Assert.IsFalse(rt.Ui.DebugMapInSystem);
                 Assert.IsFalse(zoomOut.enabledSelf, "Overview is the final zoom level.");
                 using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = zoomIn; zoomIn.SendEvent(submit); }
+                yield return new WaitForSecondsRealtime(0.65f);
                 Assert.IsTrue(rt.Ui.DebugMapInNeighbors);
                 using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = zoomIn; zoomIn.SendEvent(submit); }
+                yield return new WaitForSecondsRealtime(0.65f);
                 Assert.IsTrue(rt.Ui.DebugMapInSystem);
                 Assert.IsFalse(zoomIn.enabledSelf);
                 rt.Ui.DebugMapPan(100000, -100000);
-                Assert.AreEqual(destination.Star.X, rt.Ui.DebugMapCenterX, 0.001,
-                    "The local chart cannot pan away from its own orbits.");
+                double panned = rt.Ui.DebugMapCenterX - destination.Star.X;
+                Assert.Greater(Math.Abs(panned), 0.001, "The local chart can be panned to look around its orbits.");
+                rt.Ui.DebugMapPan(100000, -100000);
+                Assert.AreEqual(panned, rt.Ui.DebugMapCenterX - destination.Star.X, 0.001,
+                    "Panning the local chart is bounded by the same surveyed-content envelope as other scales.");
                 rt.Ui.DebugMapSearch("12000,-3000");
                 Assert.IsFalse(rt.Ui.DebugMapInSystem, "Coordinates should reveal the universe, not leave a detached orbital chart.");
                 double boundedX = rt.Ui.DebugMapCenterX;
@@ -3827,6 +4108,7 @@ namespace Frontier.Tests
                     "A huge drag must remain near surveyed or remembered systems.");
                 Assert.Less(Math.Abs(boundedX - rt.State.planet.Star.X), 500);
                 rt.Ui.DebugMapSearch("glacia");
+                yield return new WaitForSecondsRealtime(0.65f);
                 Assert.IsTrue(rt.Ui.DebugMapInSystem, "Finding a planet should reveal its orbits.");
                 Assert.AreEqual(rt.State.universe.Get("glacia").Id, rt.Ui.DebugMapSelectedId);
                 rt.Ui.DebugReset();
@@ -3837,6 +4119,261 @@ namespace Frontier.Tests
                 ScreenMetrics.ClearVirtual();
                 targetTexture.Release();
                 Object.Destroy(targetTexture);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Map_ContinuousZoom_KeepsPlanetPositionsAcrossThresholds_AndBoundsPanAtEveryScale()
+        {
+            ScreenMetrics.SetVirtual(1080, 1920);
+            var texture = new RenderTexture(1080, 1920, 0);
+            texture.Create();
+            try
+            {
+                new GameObject("ContinuousMapBootstrap").AddComponent<FrontierBootstrap>();
+                float deadline = Time.realtimeSinceStartup + 30;
+                while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+                var rt = FrontierRuntime.Current;
+                Assert.IsNotNull(rt);
+                rt.Document.panelSettings.targetTexture = texture;
+                rt.Ui.DebugMap(null);
+                for (int i = 0; i < 10; i++) yield return null;
+                var chart = rt.Ui.DebugRoot.Q("map-viewport");
+                var worlds = rt.State.universe.PlanetsOf(rt.State.planet.Star);
+                string selection = rt.Ui.DebugMapSelectedId;
+                rt.Ui.DebugMapPan(20f, 10f);
+                double center = rt.Ui.DebugMapCenterX;
+                foreach (float threshold in new[] { 4f, 8f })
+                {
+                    rt.Ui.DebugMapContinuousZoom(threshold - 0.001f);
+                    var before = worlds.Select(planet => rt.Ui.DebugMapPlanetPoint(planet)).ToArray();
+                    rt.Ui.DebugMapContinuousZoom(threshold + 0.001f);
+                    for (int i = 0; i < worlds.Count; i++)
+                        Assert.Less(Vector2.Distance(before[i], rt.Ui.DebugMapPlanetPoint(worlds[i])), 0.5f,
+                            "Actual planet geometry, not just opacity, must be continuous across " + threshold);
+                    Assert.AreEqual(center, rt.Ui.DebugMapCenterX, 0.0001, "Detail thresholds cannot re-clamp the center.");
+                }
+                rt.Ui.DebugMapContinuousZoom(6.25f);
+                var anchor = new Vector2(chart.layout.width * 0.55f, chart.layout.height * 0.55f);
+                Vector2 starBefore = rt.Ui.DebugMapStarPoint(rt.State.planet);
+                rt.Ui.DebugMapPinchRatio(1.01f, anchor);
+                Assert.AreEqual(6.3125f, rt.Ui.DebugMapContinuousScale, 0.0001f, "Even a one-percent pinch updates immediately.");
+                Assert.Less(Vector2.Distance(anchor + (starBefore - anchor) * 1.01f,
+                    rt.Ui.DebugMapStarPoint(rt.State.planet)), 0.01f, "Pinch anchors the world under the fingers.");
+                rt.Ui.DebugMapPinchRatio(1f / 1.01f, anchor);
+                Assert.AreEqual(6.25f, rt.Ui.DebugMapContinuousScale, 0.0001f, "Reversing a pinch never snaps to a preset.");
+                rt.Ui.DebugMapPinchRatio(float.NaN, anchor);
+                Assert.AreEqual(6.25f, rt.Ui.DebugMapContinuousScale);
+                foreach (float scale in new[] { 1f, 2.5f, 4f, 7.9f, 8.1f, 12f })
+                {
+                    rt.Ui.DebugMapContinuousZoom(scale);
+                    rt.Ui.DebugMapPan(100000f, -100000f);
+                    double edge = rt.Ui.DebugMapCenterX;
+                    rt.Ui.DebugMapPan(100000f, -100000f);
+                    Assert.AreEqual(edge, rt.Ui.DebugMapCenterX, 0.0001, "Huge pans are bounded at " + scale);
+                    rt.Ui.DebugMapPan(-20f, 0f);
+                    Assert.Greater(rt.Ui.DebugMapCenterX, edge, "Panning remains meaningful at " + scale);
+                }
+                Assert.AreEqual(selection, rt.Ui.DebugMapSelectedId);
+                rt.Ui.DebugReset();
+            }
+            finally
+            {
+                if (FrontierRuntime.Current != null) FrontierRuntime.Current.Document.panelSettings.targetTexture = null;
+                ScreenMetrics.ClearVirtual();
+                texture.Release();
+                Object.Destroy(texture);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Map_WheelZoom_IsProportionalAnchoredAndInterruptible_WithoutPresetSnaps()
+        {
+            ScreenMetrics.SetVirtual(1080, 1920);
+            var texture = new RenderTexture(1080, 1920, 0);
+            texture.Create();
+            try
+            {
+                new GameObject("MapWheelBootstrap").AddComponent<FrontierBootstrap>();
+                float deadline = Time.realtimeSinceStartup + 30;
+                while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+                var rt = FrontierRuntime.Current;
+                Assert.IsNotNull(rt);
+                rt.Document.panelSettings.targetTexture = texture;
+                rt.Ui.DebugMap(null);
+                for (int i = 0; i < 10; i++) yield return null;
+                var chart = rt.Ui.DebugRoot.Q("map-viewport");
+                var anchor = new Vector2(chart.layout.width * 0.55f, chart.layout.height * 0.55f);
+                void Wheel(float delta)
+                {
+                    using (var evt = WheelEvent.GetPooled(new Event { type = EventType.ScrollWheel,
+                        mousePosition = chart.LocalToWorld(anchor), delta = new Vector2(0f, delta) }))
+                    { evt.target = chart; chart.SendEvent(evt); }
+                }
+                rt.Ui.DebugMapContinuousZoom(6.25f);
+                Vector2 starBefore = rt.Ui.DebugMapStarPoint(rt.State.planet);
+                Wheel(0.6f);
+                Wheel(0.6f);
+                Assert.AreEqual(6.25f, rt.Ui.DebugMapContinuousScale, "A wheel event sets a target, not a new view.");
+                yield return new WaitForSecondsRealtime(0.65f);
+                float smallRatio = rt.Ui.DebugMapContinuousScale / 6.25f;
+                Assert.AreEqual(Mathf.Exp(-0.024f), smallRatio, 0.0001f, "Fractional wheels are proportional and deduplicated.");
+                Assert.Less(Vector2.Distance(anchor + (starBefore - anchor) * smallRatio,
+                    rt.Ui.DebugMapStarPoint(rt.State.planet)), 0.02f, "Wheel anchors the projected world.");
+                rt.Ui.DebugMapContinuousZoom(6.25f);
+                Wheel(1.2f);
+                yield return new WaitForSecondsRealtime(0.65f);
+                Assert.AreEqual(smallRatio * smallRatio, rt.Ui.DebugMapContinuousScale / 6.25f, 0.0001f,
+                    "Doubling wheel magnitude doubles logarithmic zoom distance.");
+                rt.Ui.DebugMapContinuousZoom(6.25f);
+                Wheel(12f);
+                yield return null;
+                Assert.Greater(rt.Ui.DebugMapContinuousScale, 6.25f * Mathf.Exp(-0.48f),
+                    "Wheel zoom advances toward its proportional target instead of snapping to it.");
+                float interrupted = rt.Ui.DebugMapContinuousScale;
+                rt.Ui.DebugMapPinchRatio(1.01f, anchor);
+                yield return new WaitForSecondsRealtime(0.65f);
+                Assert.AreEqual(interrupted * 1.01f, rt.Ui.DebugMapContinuousScale, 0.0001f,
+                    "A direct pinch cancels outstanding wheel momentum.");
+                rt.Ui.DebugMapContinuousZoom(7.6f);
+                rt.Ui.DebugMapPinchRatio(1.01f, anchor);
+                yield return null;
+                var selectedButton = chart.Q<Button>("map-planet-" + rt.State.planet.Id);
+                Assert.AreEqual(DisplayStyle.Flex, selectedButton.resolvedStyle.display);
+                using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = selectedButton; selectedButton.SendEvent(submit); }
+                yield return new WaitForSecondsRealtime(0.65f);
+                Assert.AreEqual(12f, rt.Ui.DebugMapContinuousScale, 0.0001f,
+                    "An explicit keyboard submit remains usable after pinch; it is not a pointer-gesture release.");
+                rt.Ui.DebugReset();
+            }
+            finally
+            {
+                if (FrontierRuntime.Current != null) FrontierRuntime.Current.Document.panelSettings.targetTexture = null;
+                ScreenMetrics.ClearVirtual();
+                texture.Release();
+                Object.Destroy(texture);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Map_OrbitalEnvelopesRemainSeparatedAcrossContinuousScalesAndSelection()
+        {
+            ScreenMetrics.SetVirtual(1080, 2340);
+            var texture = new RenderTexture(1080, 2340, 0);
+            texture.Create();
+            try
+            {
+                new GameObject("MapEnvelopeBootstrap").AddComponent<FrontierBootstrap>();
+                float deadline = Time.realtimeSinceStartup + 30;
+                while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+                var rt = FrontierRuntime.Current;
+                Assert.IsNotNull(rt);
+                rt.Document.panelSettings.targetTexture = texture;
+                var systems = rt.State.universe.AuthoredPlanets.GroupBy(p => p.Star.Id).Select(g => g.First()).ToList();
+                Assert.Greater(systems.Count, 1);
+                rt.State.RecordMapDiscoveries(systems.Select(p => p.Star));
+                foreach (var selection in systems.Take(2))
+                {
+                    rt.Ui.DebugMap(selection);
+                    for (int i = 0; i < 10; i++) yield return null;
+                    foreach (float scale in new[] { 1.1f, 2.5f, 3.999f, 4.001f, 7.999f, 8.001f, 12f })
+                    {
+                        rt.Ui.DebugMapContinuousZoom(scale);
+                        for (int a = 0; a < systems.Count; a++)
+                        {
+                            float radiusA = rt.Ui.DebugMapSystemEnvelope(systems[a]);
+                            var centerA = rt.Ui.DebugMapStarPoint(systems[a]);
+                            foreach (var planet in rt.State.universe.PlanetsOf(systems[a].Star))
+                                Assert.LessOrEqual(Vector2.Distance(centerA, rt.Ui.DebugMapPlanetPoint(planet)),
+                                    radiusA + 0.01f, "Every actual orbital point stays inside its allocated envelope.");
+                            for (int b = a + 1; b < systems.Count; b++)
+                            {
+                                float distance = Vector2.Distance(centerA, rt.Ui.DebugMapStarPoint(systems[b]));
+                                float radii = radiusA + rt.Ui.DebugMapSystemEnvelope(systems[b]);
+                                Assert.LessOrEqual(radii, distance * 0.72f + 0.02f,
+                                    "Selected and neighboring orbit envelopes need visible separation at " + scale);
+                                double dx = systems[a].Star.X - systems[b].Star.X;
+                                double dy = systems[a].Star.Y - systems[b].Star.Y;
+                                Assert.AreEqual(Math.Sqrt(dx * dx + dy * dy) * scale * 3f, distance, 0.05,
+                                    "Chart spacing enlarges display distances only, with no center-dependent distortion.");
+                            }
+                        }
+                    }
+                    var planetBefore = rt.Ui.DebugMapPlanetPoint(selection);
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    Assert.Less(Vector2.Distance(planetBefore, rt.Ui.DebugMapPlanetPoint(selection)), 0.01f,
+                        "A new filtered/viewport worker result cannot resize orbital geometry.");
+                }
+                rt.Ui.DebugReset();
+            }
+            finally
+            {
+                if (FrontierRuntime.Current != null) FrontierRuntime.Current.Document.panelSettings.targetTexture = null;
+                ScreenMetrics.ClearVirtual();
+                texture.Release();
+                Object.Destroy(texture);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Map_RenderedRouteAndMovingShipUseActualPlanetEndpointsAcrossScales()
+        {
+            ScreenMetrics.SetVirtual(1080, 2340);
+            var texture = new RenderTexture(1080, 2340, 0);
+            texture.Create();
+            try
+            {
+                new GameObject("MapPlanetRouteBootstrap").AddComponent<FrontierBootstrap>();
+                float deadline = Time.realtimeSinceStartup + 30;
+                while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+                var rt = FrontierRuntime.Current;
+                Assert.IsNotNull(rt);
+                rt.Document.panelSettings.targetTexture = texture;
+                var source = rt.State.planet;
+                rt.State.DebugSetShipLevel("jump", 3);
+                GiveFullHazardPlating(rt.State);
+                rt.State.backpack.Set(rt.Db.fuel.id, 10000);
+                var remote = rt.State.universe.AuthoredPlanets.Where(p => p.Star.Key != source.Star.Key)
+                    .OrderBy(p => Math.Pow(p.Star.X - source.Star.X, 2) + Math.Pow(p.Star.Y - source.Star.Y, 2)).First();
+                rt.State.RecordMapDiscoveries(new[] { remote.Star });
+                var local = rt.State.universe.PlanetsOf(source.Star).First(p => p.Id != source.Id);
+                foreach (var destination in new[] { local, remote })
+                {
+                    rt.Ui.DebugMap(destination);
+                    deadline = Time.realtimeSinceStartup + 15;
+                    while (rt.Ui.DebugMapPreview == null && Time.realtimeSinceStartup < deadline) yield return null;
+                    var plan = rt.Ui.DebugMapPreview;
+                    Assert.IsNotNull(plan);
+                    Assert.Greater(plan.legs.Length, 0, "Exercise real planner legs, not an endpoint-only stand-in.");
+                    int fuel = plan.totalFuel, seconds = plan.totalSeconds;
+                    foreach (float scale in new[] { 1f, 1.1f, 2.5f, 4f, 7.999f, 8.001f, 12f })
+                    {
+                        rt.Ui.DebugMapContinuousZoom(scale);
+                        var first = rt.Ui.DebugMapRouteCurve(0);
+                        var last = rt.Ui.DebugMapRouteCurve(plan.legs.Length - 1);
+                        var start = first.At(0); var end = last.At(1);
+                        Assert.Less(Vector2.Distance(new Vector2((float)start.x, (float)start.y),
+                            rt.Ui.DebugMapPlanetPoint(source)), 0.01f, "Rendered route/ship departure is the source planet.");
+                        Assert.Less(Vector2.Distance(new Vector2((float)end.x, (float)end.y),
+                            rt.Ui.DebugMapPlanetPoint(destination)), 0.01f, "Rendered route/ship arrival is the selected planet.");
+                        if (scale > 1f)
+                            Assert.Greater(Vector2.Distance(new Vector2((float)end.x, (float)end.y),
+                                rt.Ui.DebugMapStarPoint(destination)), 0.001f, "Visible orbital detail cannot terminate at the sun.");
+                        for (int leg = 1; leg < plan.legs.Length; leg++)
+                            Assert.Less((rt.Ui.DebugMapRouteCurve(leg - 1).At(1) -
+                                rt.Ui.DebugMapRouteCurve(leg).At(0)).Length, 0.01, "Intermediate legs join without a ship teleport.");
+                        Assert.AreEqual(fuel, plan.totalFuel);
+                        Assert.AreEqual(seconds, plan.totalSeconds);
+                    }
+                }
+                rt.Ui.DebugReset();
+            }
+            finally
+            {
+                if (FrontierRuntime.Current != null) FrontierRuntime.Current.Document.panelSettings.targetTexture = null;
+                ScreenMetrics.ClearVirtual();
+                texture.Release();
+                Object.Destroy(texture);
             }
         }
 
@@ -3981,6 +4518,9 @@ namespace Frontier.Tests
             try
             {
                 TravelMinigames.Create = () => flight;
+                rt.Planet.Zoom01 = 0;
+                rt.Planet.MapZoomBlend = 1;
+                rt.Camera.GetComponent<CameraFit>().SnapToView();
                 rt.Ui.DebugStartTravel(target);
                 Assert.IsTrue(rt.Ui.IsTravelling);
                 var skipDeparture = rt.Ui.DebugRoot.Q<Button>("travel-skip-cinematic");
@@ -4005,9 +4545,14 @@ namespace Frontier.Tests
                 }
                 Assert.IsFalse(rt.Ui.DebugBusy, "travel did not finish");
                 Assert.IsFalse(rt.Ui.IsTravelling);
+                Assert.AreEqual(1f, rt.Planet.Zoom01, "Every completed journey restores the normal surface view.");
+                Assert.AreEqual(0f, rt.Planet.MapZoomBlend, "Map camera pullback cannot leak through an arrival.");
+                Vector3 arrivalCamera = rt.Camera.transform.position;
+                Assert.Greater(arrivalCamera.z, -8f, "Arrival must not leave the camera at the super-zoomed-out map distance.");
                 Assert.AreEqual(1, arrivalSkips);
                 Assert.IsNull(rt.Ui.DebugRoot.Q<Button>("travel-skip-cinematic"));
                 yield return null;
+                Assert.AreEqual(arrivalCamera, rt.Camera.transform.position, "No manual zoom is needed to repair arrival framing.");
                 Assert.IsNull(rt.Ui.GetComponentInChildren<ShipRig>());
                 Assert.AreEqual(plan.LegCount, flight.requests.Count);
                 Assert.AreEqual(target.Id, rt.State.planet.Id);

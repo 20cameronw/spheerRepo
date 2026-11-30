@@ -10,6 +10,7 @@ namespace Frontier
     {
         GameplayRewardRules gameplayRewardRules;
         bool gameplayAdShowing;
+        VisualElement developmentAdPreview;
         string rewardDiscardArmed;
         VisualElement adConsentDialog;
         TaskCompletionSource<bool> adConsentDecision;
@@ -155,6 +156,61 @@ namespace Frontier
             body.Add(card);
         }
 
+        void BuildShortageAdOffer(VisualElement body, PlayerProject project, ResourceSO resource)
+        {
+            if (gameplayRewardRules == null || !gameplayRewardRules.shortageEnabled ||
+                !gs.IsAtlasDiscovered("resource", resource.id)) return;
+            int Quote() => gs.ShortageSupplyQuote(resource,
+                Math.Max(0, shortageRequired - gs.ProjectResourceCount(project, resource)));
+            int amount = Quote();
+            BuildRewardRecovery(body);
+            if (amount <= 0) return;
+            var offer = UiKit.Div();
+            offer.name = "shortage-ad-offer";
+            offer.Add(UiKit.Text(UiText.Get("reward.supply-help"), "fr-small"));
+            Button watch = null;
+            watch = IconBtn(UiText.Get("reward.supply-watch", amount, resource.LocalizedName),
+                "play", UiKit.Cyan, async () =>
+                {
+                    UiKit.SetEnabledLook(watch, false);
+                    var state = gs;
+                    string context = state.RewardRequestContext;
+                    bool allowed = await RequestRewardedConsent();
+                    if (this == null) return;
+                    if (!allowed)
+                    {
+                        RefreshShortage();
+                        return;
+                    }
+                    if (state != gs || context != gs.RewardRequestContext ||
+                        shortageProject != project || shortageResource != resource) return;
+                    if (!GameplayOfferAllowed(gameplayRewardRules.shortageEnabled, "resource-supply") || Quote() != amount)
+                    {
+                        Toast(UiText.Get("reward.changed"), UiKit.Amber);
+                        RefreshShortage();
+                        return;
+                    }
+                    if (!gs.PrepareGameplayReward("resource-supply", resource, amount, null, out var ticket, out var error))
+                    {
+                        Toast(error, UiKit.Amber);
+                        RefreshShortage();
+                        return;
+                    }
+                    var result = await ShowGameplayReward(ticket);
+                    if (this == null || gs != state || context != gs.RewardRequestContext) return;
+                    bool earned = result.succeeded && result.value.rewardEarned;
+                    Toast(earned ? UiText.Get("reward.supply-claimed", amount, resource.LocalizedName) :
+                        result.succeeded ? UiText.Get("reward.not-earned") : result.text.Resolve(UiText.Get),
+                        earned ? UiKit.Lime : UiKit.Amber);
+                    RefreshShortage();
+                });
+            watch.name = "shortage-watch-ad";
+            offer.Add(watch);
+            BuildAdAvailability(offer, watch, "resource-supply", () => Quote() == amount &&
+                shortageProject == project && shortageResource == resource);
+            body.Add(offer);
+        }
+
         async Task<ServiceResult<RewardedAdResult>> ShowGameplayReward(GameplayRewardTicket ticket)
         {
             var serviceSet = services;
@@ -163,16 +219,36 @@ namespace Frontier
             gameplayAdShowing = true;
             try
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (serviceSet.Ads is IRewardedAdPreview preview && preview.PreviewSeconds > 0)
+                {
+                    developmentAdPreview = UiKit.Div("fr-backdrop fr-scrim");
+                    developmentAdPreview.name = "development-ad-preview";
+                    var panel = new FrontierModal();
+                    panel.Add(UiKit.Text(UiText.Get("reward.preview-title"), "fr-h2"));
+                    panel.Add(UiKit.Text(UiText.Get("reward.preview-help"), "fr-muted"));
+                    var countdown = UiKit.Text("", "fr-h2", UiKit.Cyan);
+                    float started = Time.realtimeSinceStartup;
+                    void UpdateTimer() { countdown.text = UiText.Get("reward.preview-timer",
+                        Mathf.Max(0, Mathf.CeilToInt(preview.PreviewSeconds -
+                            (Time.realtimeSinceStartup - started)))); }
+                    UpdateTimer();
+                    countdown.schedule.Execute(UpdateTimer).Every(100);
+                    panel.Add(countdown);
+                    developmentAdPreview.Add(panel);
+                    overlayLayer.Add(developmentAdPreview);
+                }
+#endif
                 var request = serviceSet.Ads.ShowRewardedAsync(ticket.placement);
                 var winner = await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(90)));
                 if (this == null || gs != state || context != state.RewardRequestContext)
-                    return ServiceResult<RewardedAdResult>.Failed(ServiceMessage.Get("reward.changed"));
+                    return ServiceResult<RewardedAdResult>.Failed(UiText.Get("reward.changed"));
                 bool earned = false;
                 ServiceResult<RewardedAdResult> result;
                 if (winner != request)
                 {
                     ObserveLateAdCompletion(request);
-                    result = ServiceResult<RewardedAdResult>.Failed(ServiceMessage.Get("reward.timeout"));
+                    result = ServiceResult<RewardedAdResult>.Failed(UiText.Get("reward.timeout"));
                 }
                 else
                 {
@@ -180,7 +256,7 @@ namespace Frontier
                     earned = result.succeeded && result.value.rewardEarned && result.value.placementId == ticket.placement &&
                         serviceSet.Consent.Current.adsAllowed;
                     if (result.succeeded && result.value.rewardEarned && !earned)
-                        result = ServiceResult<RewardedAdResult>.Failed(ServiceMessage.Get("reward.changed"));
+                        result = ServiceResult<RewardedAdResult>.Failed(UiText.Get("reward.changed"));
                 }
 
                 static async void ObserveLateAdCompletion(Task<ServiceResult<RewardedAdResult>> request)
@@ -197,9 +273,14 @@ namespace Frontier
                 Debug.LogException(error);
                 if (!state.ResolveGameplayReward(context, ticket.id, false, out var saveError))
                     Debug.LogWarning("Frontier: ad request recovery required: " + saveError);
-                return ServiceResult<RewardedAdResult>.Failed(ServiceMessage.Get("reward.failed"));
+                return ServiceResult<RewardedAdResult>.Failed(UiText.Get("reward.failed"));
             }
-            finally { gameplayAdShowing = false; }
+            finally
+            {
+                gameplayAdShowing = false;
+                developmentAdPreview?.RemoveFromHierarchy();
+                developmentAdPreview = null;
+            }
         }
 
         void BuildConstructionOffer(VisualElement body, PlacedStructure job)
@@ -223,6 +304,7 @@ namespace Frontier
                 Toast(result.succeeded && result.value.rewardEarned ? UiText.Get("reward.saved") :
                     result.succeeded ? UiText.Get("reward.not-earned") : result.text.Resolve(UiText.Get), UiKit.Cyan);
                 RefreshModal();
+                RefreshShortage();
                 RefreshPopup();
             });
             watch.name = "construction-reward";
@@ -248,6 +330,7 @@ namespace Frontier
                 {
                     if (!gs.SettleGameplayReward(out var error)) Toast(error, UiKit.Amber);
                     RefreshModal();
+                    RefreshShortage();
                 }));
             body.Add(IconBtn(UiText.Get(ticket.state == "earned" ? "reward.discard" : "reward.dismiss"), "close", UiKit.Muted, () =>
             {
@@ -259,6 +342,7 @@ namespace Frontier
                 }
                 if (!gs.CancelUnverifiedGameplayReward(out var error)) Toast(error, UiKit.Amber);
                 RefreshModal();
+                RefreshShortage();
             }));
         }
     }

@@ -4,6 +4,13 @@ Behaviour notes for the systems that exist today. The long-term direction lives 
 
 ## Player navigation and purchase resources
 
+The shard wallet includes consumable packs through Unity IAP, with payments disabled until store mapping
+and an authenticated backend verifier/recovery implementation are supplied. Store-localized prices are
+the only displayed payment prices. `UnityShardPurchaseProvider` handles native pending orders through
+`PurchaseFulfillment` and the existing atomic GameState grant journal, then acknowledges the store.
+See [COMPLIANCE.md](COMPLIANCE.md#shard-store-setup-payments-remain-off) for the activation contract and
+the remaining backend/native-device requirements. Free gameplay and earned-shard cosmetics stay independent.
+
 The dock is **Research / Map / Ship / Build**, in the existing positions. Ship always opens Cargo in one tap,
 with its capacity gauge and used/total count inside Cargo, not on the dock. Cargo contains carried items and its capacity
 upgrade; surface salvage is explicitly unclaimed and not aboard. Tools contains harvest equipment. Systems contains
@@ -40,6 +47,31 @@ its Build catalogue card or Construction Jobs. All three show the live remaining
 confirmation, and share the same persisted finish action; the final short free-finish window still applies.
 Map queries preload at least 192 UI pixels beyond each edge (25% of the larger viewport dimension), refreshing
 at half that margin so small pans reuse already loaded systems. Scanner, discovery and resource filters still apply.
+Wheel and two-finger pinch zoom continuously from the overview (1×) through neighbors (4×) to local orbits (12×).
+Wheel input is proportional to its magnitude and settles with a short interruptible exponential ease; pinch follows
+every distance ratio and supports simultaneous two-finger panning. Zoom anchors the projected world beneath the
+pointer or pinch center. Planet lanes scale with the viewport and collapse continuously into their system markers
+below neighbor scale; detail, names, pins and links blend without changing coordinates at the old view thresholds.
+The +/− controls and view switch remain eased scale presets, not mandatory navigation steps.
+Panning uses one zoom-independent bounding envelope of surveyed and remembered systems, with a 20 ly margin;
+crossing gaps within that envelope does not reveal unscanned deposits or unlock destinations.
+Minimal-map controls remain optional; zooming inward again at the closest scale on the current world returns to
+the planet. On another selected world it reveals the controls instead. Search/recenter intentionally reposition
+the chart, while ordinary zoom never recenters on the selected system.
+Pointer-gesture release suppression belongs only to the open chart; closing/reopening clears it, and explicit
+keyboard submission still selects a destination after a pan or pinch.
+Tracked-material matches use compact lime flags beside system/planet markers, never orbit-sized outlines.
+System labels have dark backplates above subdued neighbor orbits; the scale readout reserves the measured
+Hide-control width and wraps within its own column.
+The illustrative chart uses a constant 3× system-spacing multiplier, preserving anchored zoom/pan while leaving
+more room between neighboring systems. Every orbit envelope, including the selected system, is capped at 36%
+of its nearest system's projected distance; this leaves at least 28% separation between adjacent orbital envelopes.
+The nearest-neighbor calculation uses a fixed local universe neighborhood and is cached independently of query
+snapshots, discovery/resource filters and selection. Lane sizes and planet glyphs shrink continuously when needed,
+never pushing stars, changing save coordinates or changing travel prices.
+The route line and its moving ship share the same orbital-tangent curves: first departure is the current planet,
+last arrival is the selected planet, and intermediate jump legs join at their common system. Below visible orbital
+detail those endpoints collapse continuously with the planets; blocked-route previews use the same planet endpoints.
 
 ## Shortage journeys, projects and returning sessions
 
@@ -76,11 +108,46 @@ not repeat the elapsed interval. Real native lifecycle timing remains a device-t
 Missing rules still fail closed. Provider/platform configuration, explicit player consent and per-placement
 limits remain required for playback. Offers no longer disappear when the native provider is unsupported,
 unconfigured or cooling down: buttons stay visible with their real unavailable reason and cannot grant a bonus.
-Editor/desktop displays the full flow but explicitly does not simulate a video or reward. Availability refreshes
+Editor and desktop development builds use a five-second, network-free rewarded preview beneath the same
+consent, caps, cooldowns and durable settlement policy. Production desktop builds do not simulate rewards. Availability refreshes
 once per second without replacing the button. The HUD shard balance opens the wallet and its ad offer.
 Tapping an available optional offer without consent opens an Allow & Watch / Not Now prompt;
 no ad request or reward ticket is created before acceptance. Back cancels without changing consent or progress.
 No banners, interstitials, automatic requests or shortage-to-ad shortcuts are added.
+
+New games receive 20 starter shards once; loading existing saves does not award them again. The first Research
+Lab takes 60 seconds and includes an optional speed-up explanation, while essential starting buildings remain
+instant. Construction anchors are 0, 5, 20, 60, 180, 600, 1800, 4500, 12600, 28800, 57600 and 86400 seconds,
+with existing structure scaling, builder discounts and caps. Fuel, yield and damage formulas are unchanged.
+Mining and deep drilling retain their compatible saved equipment ladder and yield bonuses, but apply different active
+effects: mining tiers strengthen connected-ore breaks; drilling tiers improve cooling and heat resistance, not descent
+damage or speed. Existing pick/drill tiers are never reset.
+
+### Distinct harvest field games
+
+`HarvestGameFactory` routes both real harvesting and Debug to six replacement games. The previous visual prototypes
+remain only for compatibility tests; neither real harvesting nor capture previews launch them.
+
+* **Lumber:** directional swipes follow changing grain; alignment determines clean-cut quality. Arrow buttons/keys
+  provide the same cuts without a drag gesture. Short taps are ignored; wrong directions consume a swing.
+* **Mining:** aim at a tile, inspect its highlighted edge-connected material cluster, then break. Hardness takes
+  repeated strikes; a completed fracture frees only matching connected ore. Faults waste strikes.
+* **Deep drilling:** steer across upcoming layers, thrust through soft material/gold, boost at a heat cost, and lift
+  to cool. Rock is slower/hotter and damages quality. Changing lanes discards that layer's partial fracture.
+* **Siphoning:** rotate pipes into a sealed inlet-to-outlet route, then adjust the valve to follow changing downstream
+  demand. Leaks or an imbalanced pressure stop collection.
+* **Excavation:** scan for distance to buried paired finds, remove bulk soil with a dig, and brush the final layer.
+  Overdigging damages finds; scans and actions are limited.
+* **Salvage:** classify incoming metal, circuits, scrap and hazardous cells into useful bins or rejection before each
+  deadline. Next-part preview supports planning; misses/wrong bins lower quality and break sorting streaks.
+
+Each field waits for START before advancing its clock. RETRY reuses the layout with fresh attempt state and does not
+publish a result, alter inventory, or consume persistent progress. Pause/focus loss/detach clears held actions and
+pointer capture; unreleased keyboard actions must receive key-up before resuming. The incumbent result/Collect,
+abandon confirmation and exactly-once reward handoff remain unchanged. All new instructions, readouts and feedback
+use `UiStrings`; run English localization sync after editing that source catalog.
+Building paint ownership, selection and shard spending commit in one saved snapshot; reequipping owned paint
+is free and cannot change gameplay stats.
 
 The staged placements reuse stable service IDs `double-yield` and `timer-skip`. Harvest quotes the exact
 additional output from the first successful harvest onward and requires space for both base and bonus.

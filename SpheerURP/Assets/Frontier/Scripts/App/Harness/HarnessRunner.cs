@@ -467,8 +467,38 @@ namespace Frontier
                 {
                     PreparePlayerFlowFixture();
                     var wood = db.FindResource("wood");
+                    gs.backpack.Clear();
                     ui.DebugShip(0);
                     ui.DebugShortage(wood, gs.PlanetCount(wood) + 100);
+                });
+                yield return new Shot("player-upgrade-comparison", () =>
+                {
+                    PreparePlayerFlowFixture();
+                    gs.DebugSetShards(10000);
+                    if (!gs.PurchaseBuildingTheme("galaxy", gs.BuildingThemePrice("galaxy"), out var error))
+                        throw new InvalidOperationException(error);
+                    var gun = At(StructureKind.Gunner) ?? gs.DebugPlace(db.StructureOfKind(StructureKind.Gunner), 11, 1);
+                    if (gun == null) throw new InvalidOperationException("Cannot prepare upgrade comparison.");
+                    gs.DebugSetStructureLevel(gun, 1);
+                    ui.DebugTapStructure(gun);
+                }, 0.5f);
+                yield return new Shot("player-theme-shop", () =>
+                {
+                    PreparePlayerFlowFixture();
+                    gs.DebugSetShards(10000);
+                    ui.DebugMenu("shards");
+                    var card = ui.DebugRoot.Q("theme-original");
+                    var scroll = card.GetFirstAncestorOfType<ScrollView>();
+                    scroll.schedule.Execute(() => scroll.ScrollTo(card)).StartingIn(1);
+                });
+                yield return new Shot("player-theme-galaxy", () =>
+                {
+                    PreparePlayerFlowFixture();
+                    gs.DebugSetShards(10000);
+                    ui.DebugMenu("shards");
+                    var card = ui.DebugRoot.Q("theme-galaxy");
+                    var scroll = card.GetFirstAncestorOfType<ScrollView>();
+                    scroll.schedule.Execute(() => scroll.ScrollTo(card)).StartingIn(1);
                 });
                 yield return new Shot("player-project", () =>
                 {
@@ -606,6 +636,17 @@ namespace Frontier
                 yield return new Shot("zoom-flow-minimal-neighbors", () => { PrepareFlowReview(); ui.DebugMinimalMap(4f); });
                 yield return new Shot("zoom-flow-minimal-sector", () => { PrepareFlowReview(); ui.DebugMinimalMap(1f); });
                 yield return new Shot("zoom-flow-full-controls", () => { PrepareFlowReview(); ui.DebugMap(gs.planet); });
+                yield return new Shot("world-refine-galaxy", () =>
+                {
+                    PrepareFlowReview();
+                    var turret = At(StructureKind.Gunner);
+                    if (turret == null) throw new InvalidOperationException("Galaxy review requires the seeded Gunner.");
+                    gs.DebugSetStructureLevel(turret, 8);
+                    gs.DebugSetShards(10000);
+                    if (!gs.PurchaseBuildingTheme("galaxy", 10000, out var error)) throw new InvalidOperationException(error);
+                    rt.Planet.CloseView = true;
+                    StartCoroutine(CenterStructureForCapture(turret, new Vector2(0.5f, 0.4f)));
+                }, 1f);
                 yield return new Shot("world-refine-overview", () => { PrepareFlowReview(); rt.Planet.Zoom01 = 0f; });
                 yield return new Shot("world-refine-lumber", () =>
                 {
@@ -1123,8 +1164,8 @@ namespace Frontier
                 }
             }
 
-            yield return new Shot("game-chop", () => ui.DebugGather(MinigameKind.Chop), 1.8f);
-            yield return new Shot("game-mine", () => ui.DebugGather(MinigameKind.Mine), 1.8f);
+            yield return new Shot("game-chop", () => { ui.DebugGather(MinigameKind.Chop); ui.DebugHarvestPreview(MinigameKind.Chop); }, 1.8f);
+            yield return new Shot("game-mine", () => { ui.DebugGather(MinigameKind.Mine); ui.DebugHarvestPreview(MinigameKind.Mine); }, 1.8f);
             yield return new Shot("game-travel", () => ui.DebugTravelGame(), 2.5f);
             yield return new Shot("hyperspace-intro", () => HyperspaceShot(0, 0));
             yield return new Shot("hyperspace-combat", () => HyperspaceShot(3, 900));
