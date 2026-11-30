@@ -1510,14 +1510,29 @@ MonoBehaviour:
   - key: guide.action.upgrade
     text: OPEN SHIP UPGRADES
   - key: guide.build.help
-    text: Prepare for your first departure. A Lumber Camp supplies wood for your
-      first base.
+    text: Prepare for other worlds. Place a Lumber Camp to harvest wood for your
+      base.
   - key: guide.gather.help
-    text: Tap your Lumber Camp, then HARVEST wood. Better timing brings back more
-      cargo.
+    text: Open your Lumber Camp and harvest wood for a Warehouse. Better timing brings
+      back more cargo.
   - key: guide.store.help
-    text: Store extra cargo in a Warehouse on this world to make room for your next
-      haul.
+    text: Build a Warehouse to store resources here and make room for future hauls.
+  - key: guide.build.cost
+    text: BUILD COST  (available / needed)
+  - key: guide.build.place
+    text: PLACE ON A PAD
+  - key: guide.action.warehouse
+    text: FIND WAREHOUSE
+  - key: guide.warehouse.materials
+    text: WAREHOUSE MATERIALS  (available / needed)
+  - key: guide.warehouse.projected
+    text: WAREHOUSE AFTER COLLECTION  (available / needed)
+  - key: guide.haul.collect
+    text: HAUL TO COLLECT
+  - key: guide.haul.secured
+    text: HAUL SECURED
+  - key: guide.haul.saved-help
+    text: Your base haul is saved. Collect to return to the planet.
   - key: guide.craft.help
     text: Turn gathered materials into supplies at a Refinery.
   - key: guide.defend.help

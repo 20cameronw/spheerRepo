@@ -186,13 +186,20 @@ namespace Frontier
                 }
                 else if (gs.BuildLockReason(def) != null) card.Add(Note(gs.BuildLockReason(def), UiKit.Amber));
                 else if (!gs.CanBuildHere(def)) card.Add(Note(UiText.Get("shop.no-harvest"), UiKit.Amber));
+                bool firstLumber = CurrentFirstSessionGuideStep == 0 && def.kind == StructureKind.Lumber;
+                if (firstLumber)
+                {
+                    var costLabel = UiKit.Text(UiText.Get("guide.build.cost"), "fr-tiny", UiKit.Cyan);
+                    costLabel.name = "first-lumber-cost-label";
+                    card.Add(costLabel);
+                }
                 card.Add(ProjectCosts(def.buildCost, Project("build", def.id)));
                 bool crewAvailable = gs.StructureJobSeconds(def, 1) <= 0 || gs.AvailableBuilderCount > 0;
                 bool available = activeJob == null && !gs.AtLimit(gs.planet, def) && gs.CanBuildHere(def) &&
                     !gs.SaveIsReadOnly && gs.FreePads(gs.planet) > 0;
                 if (available && !crewAvailable) card.Add(Note(gs.BuilderAvailabilityReason(), UiKit.Amber));
                 bool can = available && gs.HasPlanetResources(def.buildCost) && crewAvailable;
-                var place = IconBtn(UiText.Get("shop.place"), "build", UiKit.Lime, () => { CloseModal(); EnterBuild(def); });
+                var place = IconBtn(UiText.Get(firstLumber ? "guide.build.place" : "shop.place"), "build", UiKit.Lime, () => { CloseModal(); EnterBuild(def); });
                 place.name = "shop-place-" + def.id;
                 UiKit.SetEnabledLook(place, can);
                 var actions = UiKit.Div("fr-row");

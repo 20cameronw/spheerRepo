@@ -612,18 +612,18 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1991336077
-    m_Localized: Prepare for your first departure. A Lumber Camp supplies wood for
-      your first base.
+    m_Localized: Prepare for other worlds. Place a Lumber Camp to harvest wood for
+      your base.
     m_Metadata:
       m_Items: []
   - m_Id: 1991336078
-    m_Localized: Tap your Lumber Camp, then HARVEST wood. Better timing brings back
-      more cargo.
+    m_Localized: Open your Lumber Camp and harvest wood for a Warehouse. Better timing
+      brings back more cargo.
     m_Metadata:
       m_Items: []
   - m_Id: 1991336079
-    m_Localized: Store extra cargo in a Warehouse on this world to make room for
-      your next haul.
+    m_Localized: Build a Warehouse to store resources here and make room for future
+      hauls.
     m_Metadata:
       m_Items: []
   - m_Id: 1991336080
@@ -10181,6 +10181,38 @@ MonoBehaviour:
   - m_Id: 6203170056396816
     m_Localized: The store is waiting for approval. Shards arrive only after payment
       is approved and verified.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342497030144
+    m_Localized: BUILD COST  (available / needed)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390272
+    m_Localized: PLACE ON A PAD
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390273
+    m_Localized: FIND WAREHOUSE
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390274
+    m_Localized: WAREHOUSE MATERIALS  (available / needed)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390275
+    m_Localized: HAUL TO COLLECT
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390276
+    m_Localized: HAUL SECURED
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390277
+    m_Localized: Your base haul is saved. Collect to return to the planet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16456918448037888
+    m_Localized: WAREHOUSE AFTER COLLECTION  (available / needed)
     m_Metadata:
       m_Items: []
   references:

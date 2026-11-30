@@ -2590,6 +2590,174 @@ namespace Frontier.Tests
         }
 
         [UnityTest]
+        public IEnumerator FirstExpeditionShowsRealBuildCostsAndHarvestProgressAfterDeclinedAd()
+        {
+            new GameObject("FirstExpeditionBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            var lumber = rt.Db.StructureOfKind(StructureKind.Lumber);
+            var wood = rt.Db.FindResource("wood");
+            var warehouse = rt.Db.StructureOfKind(StructureKind.Warehouse);
+            rt.State.backpack.Clear();
+            rt.Ui.DebugFirstSessionGuideShop(0);
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q("first-lumber-cost-label"));
+            var place = rt.Ui.DebugRoot.Q<Button>("shop-place-" + lumber.id);
+            Assert.IsFalse(place.enabledInHierarchy);
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q<Button>("find-resource-" + lumber.buildCost[0].resource.id));
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q<Button>("shop-shards-" + lumber.id));
+            foreach (var cost in lumber.buildCost) rt.State.backpack.Set(cost.resource.id, cost.amount);
+            rt.Ui.DebugFirstSessionGuideShop(0);
+            place = rt.Ui.DebugRoot.Q<Button>("shop-place-" + lumber.id);
+            Assert.IsTrue(place.enabledInHierarchy);
+            Assert.IsTrue(place.Query<Label>().ToList().Exists(label => label.text == UiText.Get("guide.build.place")));
+
+            rt.State.DebugPlace(lumber, 0);
+            var consent = new ConsentService(new DeletionConsentStore());
+            consent.SavePreferences(false, true, false);
+            var ads = new GameplayAdsFixture();
+            var unavailable = new UnavailableFrontierProvider();
+            rt.Ui.DebugSetServices(new FrontierServices(consent, ads, unavailable, unavailable, unavailable,
+                unavailable, unavailable, unavailable, new LocalTimeService(), unavailable));
+            Assert.IsTrue(rt.Ui.DebugGather(MinigameKind.Chop));
+            rt.Ui.DebugActiveGather.DebugComplete(0.8f, 4, 5);
+            deadline = Time.realtimeSinceStartup + 5f;
+            while (rt.Ui.DebugRoot.Q("minigame-result") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var haul = rt.Ui.DebugRoot.Q("first-harvest-haul");
+            Assert.IsNotNull(haul);
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q("first-harvest-warehouse-costs"));
+            int before = rt.State.Count(wood);
+            Assert.AreEqual(0, before);
+            var watch = rt.Ui.DebugRoot.Q<Button>("minigame-double-yield");
+            Assert.IsNotNull(watch);
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = watch; watch.SendEvent(submit); }
+            Assert.AreEqual(1, ads.calls);
+            int committed = rt.State.Count(wood);
+            Assert.Greater(committed, 0);
+            ads.pending.SetResult(ServiceResult<RewardedAdResult>.Failed("No fill"));
+            yield return null;
+            haul = rt.Ui.DebugRoot.Q("first-harvest-haul");
+            Assert.IsTrue(haul.Query<Label>().ToList().Exists(label => label.text == UiText.Get("guide.haul.secured")));
+            Assert.IsTrue(haul.Query<Label>().ToList().Exists(label => label.text == committed.ToString()));
+            var collect = rt.Ui.DebugRoot.Q<Button>("minigame-collect-resources");
+            Assert.IsTrue(collect.enabledInHierarchy);
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = collect; collect.SendEvent(submit); }
+            yield return null;
+            Assert.AreEqual(committed, rt.State.Count(wood), "A failed ad must not collect the base haul twice.");
+            Assert.AreEqual(2, FirstSessionObjectives.CurrentStep(rt.State));
+            var guideCosts = rt.Ui.DebugRoot.Q("first-session-guide-costs");
+            Assert.IsTrue(guideCosts.Query<Label>().ToList().Exists(label => label.text ==
+                rt.State.PlanetCount(wood) + "/" + warehouse.buildCost.First(cost => cost.resource == wood).amount));
+            var action = rt.Ui.DebugRoot.Q<Button>("first-session-guide-action");
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = action; action.SendEvent(submit); }
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q("shop-structure-" + warehouse.id));
+        }
+
+        [UnityTest]
+        public IEnumerator FirstHarvestProjectionMatchesNormalCollectionAndMissedRun()
+        {
+            new GameObject("FirstHarvestProjectionBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            rt.State.DebugPlace(rt.Db.StructureOfKind(StructureKind.Lumber), 0);
+            var wood = rt.Db.FindResource("wood");
+            rt.State.backpack.Clear();
+            Assert.IsTrue(rt.Ui.DebugGather(MinigameKind.Chop));
+            rt.Ui.DebugActiveGather.DebugComplete(0f, 0, 5);
+            deadline = Time.realtimeSinceStartup + 5f;
+            while (rt.Ui.DebugRoot.Q("minigame-result") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsTrue(rt.Ui.DebugRoot.Q("minigame-result-context").Query<Label>().ToList()
+                .Exists(label => label.text == UiText.Get("harvest.missed")));
+            rt.Ui.DebugActiveGather.ContinueResult();
+            Assert.AreEqual(1, FirstSessionObjectives.CurrentStep(rt.State));
+            Assert.IsTrue(rt.Ui.DebugGather(MinigameKind.Chop));
+            rt.Ui.DebugActiveGather.DebugComplete(0.8f, 4, 5);
+            deadline = Time.realtimeSinceStartup + 5f;
+            while (rt.Ui.DebugRoot.Q("minigame-result") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var haul = rt.Ui.DebugRoot.Q("first-harvest-haul");
+            Assert.IsTrue(haul.Query<Label>().ToList().Exists(label => label.text == UiText.Get("guide.haul.collect")));
+            int projected = int.Parse(haul.Query<Label>().ToList().First(label => int.TryParse(label.text, out _)).text);
+            Assert.Greater(projected, 0);
+            Assert.AreEqual(0, rt.State.Count(wood), "The preview must not grant inventory.");
+            var warehouseCost = rt.Db.StructureOfKind(StructureKind.Warehouse).buildCost.First(cost => cost.resource == wood).amount;
+            Assert.IsTrue(rt.Ui.DebugRoot.Q("first-harvest-warehouse-costs").Query<Label>().ToList()
+                .Exists(label => label.text == projected + "/" + warehouseCost));
+            rt.Ui.DebugActiveGather.ContinueResult();
+            Assert.AreEqual(projected, rt.State.Count(wood));
+            Assert.AreEqual(2, FirstSessionObjectives.CurrentStep(rt.State));
+        }
+
+        [UnityTest]
+        public IEnumerator FirstHarvestProjectionIncludesOnlyEarnedAdBonus()
+        {
+            new GameObject("FirstHarvestBonusBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            rt.State.DebugPlace(rt.Db.StructureOfKind(StructureKind.Lumber), 0);
+            var wood = rt.Db.FindResource("wood");
+            rt.State.backpack.Clear();
+            var consent = new ConsentService(new DeletionConsentStore());
+            consent.SavePreferences(false, true, false);
+            var ads = new GameplayAdsFixture();
+            var unavailable = new UnavailableFrontierProvider();
+            rt.Ui.DebugSetServices(new FrontierServices(consent, ads, unavailable, unavailable, unavailable,
+                unavailable, unavailable, unavailable, new LocalTimeService(), unavailable));
+            Assert.IsTrue(rt.Ui.DebugGather(MinigameKind.Chop));
+            rt.Ui.DebugActiveGather.DebugComplete(0.8f, 4, 5);
+            deadline = Time.realtimeSinceStartup + 5f;
+            while (rt.Ui.DebugRoot.Q("minigame-result") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var watch = rt.Ui.DebugRoot.Q<Button>("minigame-double-yield");
+            using (var submit = NavigationSubmitEvent.GetPooled()) { submit.target = watch; watch.SendEvent(submit); }
+            int baseHaul = rt.State.Count(wood);
+            Assert.Greater(baseHaul, 0);
+            ads.pending.SetResult(ServiceResult<RewardedAdResult>.Success(new RewardedAdResult(true, "double-yield")));
+            yield return null;
+            Assert.AreEqual(baseHaul * 2, rt.State.Count(wood));
+            var haul = rt.Ui.DebugRoot.Q("first-harvest-haul");
+            Assert.IsTrue(haul.Query<Label>().ToList().Exists(label => label.text == (baseHaul * 2).ToString()));
+            rt.Ui.DebugActiveGather.ContinueResult();
+            Assert.AreEqual(baseHaul * 2, rt.State.Count(wood));
+        }
+
+        [UnityTest]
+        public IEnumerator FirstHarvestReportsNoGainWhenCargoIsFullAndRespectsGuideSkip()
+        {
+            new GameObject("FirstHarvestFullBootstrap").AddComponent<FrontierBootstrap>();
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (FrontierRuntime.Current == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var rt = FrontierRuntime.Current;
+            Assert.IsNotNull(rt);
+            rt.State.DebugPlace(rt.Db.StructureOfKind(StructureKind.Lumber), 0);
+            var wood = rt.Db.FindResource("wood");
+            rt.State.backpack.Clear();
+            rt.State.backpack.Set(wood.id, rt.State.backpack.StackSizeOf(wood.id) * rt.State.Slots);
+            Assert.AreEqual(0, rt.State.FreeSpace(wood));
+            Assert.IsTrue(rt.Ui.DebugGather(MinigameKind.Chop));
+            rt.Ui.DebugActiveGather.DebugComplete(0.8f, 4, 5);
+            deadline = Time.realtimeSinceStartup + 5f;
+            while (rt.Ui.DebugRoot.Q("minigame-result") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            var context = rt.Ui.DebugRoot.Q("minigame-result-context");
+            Assert.IsNotNull(context);
+            Assert.IsTrue(context.Query<Label>().ToList().Exists(label => label.text == "0"));
+            Assert.IsTrue(context.Query<Label>().ToList().Exists(label => label.text == UiText.Get("harvest.backpack-full")));
+            int before = rt.State.Count(wood);
+            rt.Ui.DebugActiveGather.ContinueResult();
+            Assert.AreEqual(before, rt.State.Count(wood));
+            rt.State.DismissFirstSessionGuide();
+            Assert.IsTrue(rt.Ui.DebugGather(MinigameKind.Chop));
+            rt.Ui.DebugActiveGather.DebugComplete(0.8f, 4, 5);
+            deadline = Time.realtimeSinceStartup + 5f;
+            while (rt.Ui.DebugRoot.Q("minigame-result") == null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.IsNull(rt.Ui.DebugRoot.Q("minigame-result-context"));
+            Assert.IsNotNull(rt.Ui.DebugRoot.Q<Button>("minigame-collect-resources"));
+        }
+
+        [UnityTest]
         public IEnumerator FirstSessionCues_PointToLiveActions_AndRespectSkipAndAffordability()
         {
             new GameObject("GuideCueTestBootstrap").AddComponent<FrontierBootstrap>();

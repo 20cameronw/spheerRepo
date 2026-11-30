@@ -121,7 +121,11 @@ namespace Frontier
             var report = new HarnessReport { unity = Application.unityVersion, started = DateTime.Now.ToString("s") };
             yield return new WaitForSecondsRealtime(1.0f);
             rt.Planet.IdleSpin = false;
-            try { Seed(); }
+            try
+            {
+                if (!onlyFilter.StartsWith("expedition-", StringComparison.OrdinalIgnoreCase))
+                    Seed();
+            }
             catch (Exception e) { Debug.LogError("Frontier harness: seeding failed " + e); report.errors++; }
 
             bool firstDevice = true;
@@ -408,6 +412,25 @@ namespace Frontier
             yield return new Shot("minigame-paused", () => { ResetView(); ui.DebugPausedGather(MinigameKind.Chop); });
             yield return new Shot("minigame-abandon-confirm", () => { ResetView(); ui.DebugPausedGather(MinigameKind.Chop, true); });
             yield return new Shot("minigame-result", () => { ResetView(); ui.DebugGatherResult(MinigameKind.Chop); }, 1.2f);
+            if (string.Equals(onlyFilter, "expedition-build", StringComparison.OrdinalIgnoreCase))
+                yield return new Shot("expedition-build", () => ui.DebugFirstSessionGuideShop(0));
+            if (string.Equals(onlyFilter, "expedition-warehouse", StringComparison.OrdinalIgnoreCase))
+                yield return new Shot("expedition-warehouse", () =>
+                {
+                    if (gs.StructureOfKind(gs.universe.Home, StructureKind.Lumber) == null)
+                        gs.DebugPlace(db.StructureOfKind(StructureKind.Lumber), 0);
+                    if (gs.stats.harvestRunsCompleted == 0) gs.RecordHarvestRunCompleted();
+                    gs.Notify();
+                    ui.DebugReset();
+                });
+            if (string.Equals(onlyFilter, "expedition-harvest-result", StringComparison.OrdinalIgnoreCase))
+                yield return new Shot("expedition-harvest-result", () =>
+                {
+                    if (gs.StructureOfKind(gs.universe.Home, StructureKind.Lumber) == null)
+                        gs.DebugPlace(db.StructureOfKind(StructureKind.Lumber), 0);
+                    if (!ui.DebugGatherResult(MinigameKind.Chop))
+                        throw new InvalidOperationException("First expedition harvest could not start.");
+                }, 1.2f);
             yield return new Shot("first-session-guide", () => ui.DebugFirstSessionGuide(0));
             yield return new Shot("first-session-guide-defense", () => ui.DebugFirstSessionGuide(4));
             yield return new Shot("first-session-guide-travel", () => ui.DebugFirstSessionGuide(5));

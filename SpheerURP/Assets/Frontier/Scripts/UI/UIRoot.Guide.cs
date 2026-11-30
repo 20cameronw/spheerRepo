@@ -21,6 +21,7 @@ namespace Frontier
 
         VisualElement firstSessionGuideCard;
         Label firstSessionGuideProgress, firstSessionGuideTitle, firstSessionGuideDescription;
+        VisualElement firstSessionGuideCosts;
         Button firstSessionGuideAction;
         bool firstSessionGuideActive, firstSessionGuideVisibilityKnown, firstSessionGuideVisible;
         bool debugFirstSessionGuideOverride;
@@ -57,6 +58,10 @@ namespace Frontier
 
             firstSessionGuideDescription = UiKit.Text("", "fr-guide-description fr-muted");
             firstSessionGuideCard.Add(firstSessionGuideDescription);
+
+            firstSessionGuideCosts = UiKit.Div();
+            firstSessionGuideCosts.name = "first-session-guide-costs";
+            firstSessionGuideCard.Add(firstSessionGuideCosts);
 
             firstSessionGuideAction = UiKit.Btn("", UiKit.Lime, RunFirstSessionGuideAction, false, true);
             firstSessionGuideAction.name = "first-session-guide-action";
@@ -134,6 +139,16 @@ namespace Frontier
             firstSessionGuideDescription.text = complete
                 ? UiText.Get("guide.complete.help")
                 : UiText.Get(FirstSessionDescriptionKeys[step]);
+            firstSessionGuideCosts.Clear();
+            if (step == 2)
+            {
+                var warehouse = gs.db.StructureOfKind(StructureKind.Warehouse);
+                if (warehouse != null)
+                {
+                    firstSessionGuideCosts.Add(UiKit.Text(UiText.Get("guide.warehouse.materials"), "fr-tiny", UiKit.Cyan));
+                    firstSessionGuideCosts.Add(ProjectCosts(warehouse.buildCost, Project("build", warehouse.id)));
+                }
+            }
             firstSessionGuideAction.text = complete ? UiText.Get("menu.tutorial") : GuideActionLabel(step);
             UpdateFirstSessionGuideVisibility();
         }
@@ -145,7 +160,7 @@ namespace Frontier
                 case 0: return UiText.Get("guide.action.gather-shop");
                 case 1: return UiText.Get(gs.StructureOfKind(gs.planet, StructureKind.Lumber) != null
                     ? "guide.action.lumber" : "guide.action.gather-shop");
-                case 2: return UiText.Get("guide.action.build-shop");
+                case 2: return UiText.Get("guide.action.warehouse");
                 case 3: return UiText.Get(gs.StructureOfKind(gs.planet, StructureKind.Refinery) != null
                     ? "guide.action.refinery" : "guide.action.build-shop");
                 case 4: return UiText.Get(gs.StructureOfKind(gs.planet, StructureKind.Alarm) != null
@@ -199,7 +214,13 @@ namespace Frontier
             {
                 OpenGatherShop();
             }
-            else if (step == 2 || step == 3 || step == 4)
+            else if (step == 2)
+            {
+                var warehouse = gs.db.StructureOfKind(StructureKind.Warehouse);
+                if (warehouse != null) OpenBuildDefinition(warehouse);
+                else OpenShop();
+            }
+            else if (step == 3 || step == 4)
             {
                 shopTab = 0;
                 OpenShop();

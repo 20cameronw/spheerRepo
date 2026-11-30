@@ -102,6 +102,10 @@ namespace Frontier
         Func<MinigameResult, bool> canOfferDoubleYield;
         Func<MinigameResult, string> doubleYieldQuote;
         Func<string> doubleYieldUnavailable;
+        Func<MinigameResult, VisualElement> resultDetails;
+        Func<string> resultNotice;
+        VisualElement resultDetailsContainer;
+        Label resultNoticeLabel;
         string doubleYieldLabel;
         Button doubleYieldButton, collectButton;
         Label doubleYieldStatus;
@@ -130,7 +134,9 @@ namespace Frontier
             Func<Task<ServiceResult<RewardedAdResult>>> offerDoubleYield = null,
             Func<MinigameResult, bool> canOfferDoubleYield = null,
             Func<MinigameResult, string> doubleYieldQuote = null,
-            Func<string> doubleYieldUnavailable = null)
+            Func<string> doubleYieldUnavailable = null,
+            Func<MinigameResult, VisualElement> resultDetails = null,
+            Func<string> resultNotice = null)
         {
             HarvestFeedback.Warmup();
             rawColor = accent;
@@ -139,6 +145,8 @@ namespace Frontier
             this.canOfferDoubleYield = canOfferDoubleYield;
             this.doubleYieldQuote = doubleYieldQuote;
             this.doubleYieldUnavailable = doubleYieldUnavailable;
+            this.resultDetails = resultDetails;
+            this.resultNotice = resultNotice;
 
             overlay = UiKit.Div("fr-overlay");
             titleLabel = UiKit.Text(Title, "fr-title", color);
@@ -337,9 +345,18 @@ namespace Frontier
                 "fr-minigame-result-quality", UiKit.Muted));
             panel.Add(UiKit.Text(UiText.Get("harvest.result.metric", ResultMetric, Mathf.Max(0, result.perfects), Mathf.Max(0, result.total)),
                 "fr-minigame-result-detail", UiKit.Muted));
-            panel.Add(UiKit.Text(UiText.Get("reward.before-collect"), "fr-muted"));
             pendingResult = result;
             resultAwaitingConfirmation = true;
+            if (resultDetails != null)
+            {
+                resultDetailsContainer = UiKit.Div();
+                resultDetailsContainer.name = "minigame-result-context";
+                panel.Add(resultDetailsContainer);
+                RefreshResultDetails();
+            }
+            resultNoticeLabel = UiKit.Text("", "fr-muted");
+            panel.Add(resultNoticeLabel);
+            RefreshResultNotice();
             if (doubleYieldOffer != null && result.quality > 0.05f)
             {
                 doubleYieldLabel = doubleYieldQuote != null ? doubleYieldQuote(result) : UiText.Get("harvest.ad.double-yield");
@@ -401,6 +418,8 @@ namespace Frontier
                 doubleYieldPending = false;
                 if (resultAwaitingConfirmation)
                 {
+                    RefreshResultDetails();
+                    RefreshResultNotice();
                     if (collectButton != null) collectButton.SetEnabled(true);
                     if (!pendingResult.rewardedDoubleYield && doubleYieldButton != null)
                     {
@@ -409,6 +428,20 @@ namespace Frontier
                     }
                 }
             }
+        }
+
+        void RefreshResultDetails()
+        {
+            if (resultDetailsContainer == null || resultDetails == null) return;
+            resultDetailsContainer.Clear();
+            var details = resultDetails(pendingResult);
+            if (details != null) resultDetailsContainer.Add(details);
+        }
+
+        void RefreshResultNotice()
+        {
+            if (resultNoticeLabel != null)
+                resultNoticeLabel.text = resultNotice != null ? resultNotice() : UiText.Get("reward.before-collect");
         }
 
         static string Grade(float quality)

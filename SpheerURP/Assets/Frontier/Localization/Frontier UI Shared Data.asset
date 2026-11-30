@@ -9807,6 +9807,38 @@ MonoBehaviour:
     m_Key: purchase.deferred
     m_Metadata:
       m_Items: []
+  - m_Id: 16455342497030144
+    m_Key: guide.build.cost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390272
+    m_Key: guide.build.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390273
+    m_Key: guide.action.warehouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390274
+    m_Key: guide.warehouse.materials
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390275
+    m_Key: guide.haul.collect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390276
+    m_Key: guide.haul.secured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16455342526390277
+    m_Key: guide.haul.saved-help
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16456918448037888
+    m_Key: guide.warehouse.projected
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
